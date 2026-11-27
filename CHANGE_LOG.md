@@ -20,9 +20,15 @@
   treatment, so a baseline-minus-state curve at a common age under-reported the simulated drop
   by 5.4e7 kW/m-ha with a time-varying residual. Only the absolute account is compiled; a
   reduction metric must be computed per schedule.
-- Open items recorded in `planning/treatment_hfi_curves.md`: whether all treated states reset
-  age or only the fuel-break path, the `ft30..60` vs 0.35/0.45/0.55 intensity naming, and the
-  mismatch between persistent curve effects and the 20 yr hazard window.
+- **Root cause of the reconciliation failure identified: WS4 does not implement relative age
+  adjustment.** The ForestModel XML requests `adjust="R"` for FT, but `forest_model_xml.py` never
+  parses `adjust`, `compiler.py` hard-codes `offset=0`, the `treatments` schema has no relative
+  column, `sim/engine.py` sets the offset absolutely, and `Treatment.reset_offset` is declared but
+  unused. Every compiled treatment therefore resets age to 0, FT included, which is why the static
+  reduction account could not reconcile (FT residual 2.2e8, FB 5.4e7). Fix belongs in WS4; recorded
+  in `planning/treatment_hfi_curves.md`.
+- Other open items: the `ft30..60` labels versus the config's 0.35/0.45/0.55 removal fractions, and
+  the mismatch between persistent curve effects and the 20 yr hazard window.
 
 ## 2026-11-27 — Baseline HFI curves: density carried through TIPSY, SFC(a)/CFL(a), HFI-based steady state
 

@@ -99,19 +99,30 @@ The objective responds to treatment type (FT vs FB), to treated area, and to
 timing (the FT effect decays as stands regrow; the FB effect is near-constant).
 That is the contrast the scheduler needs.
 
-## Why there is no static "reduction" account
+## Why there is no static "reduction" account (yet)
 
-A baseline-minus-state curve evaluated at a common age does **not** reproduce the
-simulated difference: the treated track restarts its age at treatment, so the
-baseline block can be at age 40 while the treated track is at age 0. Measured on
-the FB schedule, the static delta under-reported the simulated drop by 5.4e7
-kW/m-ha, and the residual changed with time. The account was removed rather than
-left in the dataset as an exploitable wrong number. A reduction account must be
-computed per schedule.
+A baseline-minus-state curve evaluated at a common age only reconciles with the
+simulation when both are read at the same age, which requires the treatment to
+preserve age. The ForestModel XML asks for exactly that for FT (`adjust="R"`), but
+**WS4 does not implement relative age adjustment**:
 
-Open question for WS4 semantics: whether every treated state resets age or only
-the fuel-break path does. This changes how treatment benefit should be scored and
-is worth settling before the optimizer is run in anger.
+1. `ws4/io/forest_model_xml.py:289-290` parses `minage`, `maxage` and `<assign>`
+   transitions; the `adjust` attribute is never read.
+2. `ws4/build/compiler.py` writes `"offset": 0` hard-coded for every treatment row.
+3. `ws4/model/schema.py:113-125` has no relative/reset column on `treatments`.
+4. `ws4/sim/engine.py:471` sets `offsets[index] = treatment[1]` (absolute).
+5. `ws4/model/types.py:119` declares `reset_offset: bool = True`, unused anywhere.
+
+So every compiled treatment resets age to 0, FT included. Measured consequence: the
+static delta under-reported the FT drop by 2.2e8 kW/m-ha and the FB drop by 5.4e7,
+with a residual that changes over time. The reduction account is therefore compiled
+only for age-preserving states once WS4 honours relative adjustment; until then it
+is an approximation that the simulator does not confirm.
+
+The fix belongs in WS4, not in the instance: carry `adjust` through the parser and
+compiler into a `relative` column, and apply `offset = offset + delta` instead of
+`offset = delta` when relative. That is the change that makes `adjust="R"` mean
+what Patchworks means by it.
 
 ## Caveats
 

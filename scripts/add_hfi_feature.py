@@ -1,20 +1,26 @@
-"""Add the head-fire-intensity account to a compiled WS4 dataset.
+"""Add head-fire-intensity accounts to a compiled WS4 dataset.
 
-The treatment curves in ``runtime/fire/treatment_hfi_curves.csv`` are only useful
-to the metaheuristic once they are a feature account that moves when a block's
-silvicultural state changes. This script compiles:
+Treatments in WS4 are state-transition triggers: a treatment moves a fragment from
+one (state-variable, age) combination to another. Age is a state dimension with a
+configurable adjustment:
 
-- ``feature.HeadFireIntensity`` — the state's HFI at the track's age, kW/m.
+- **relative** (``adjust="R"``, offset 0) preserves age — FT and SF use this, so a
+  thinned 40-year-old stand continues at age 40 on the treated curve;
+- **absolute** (offset 0) resets age to 0 — CC and FB use this, so the fragment
+  restarts on the clearcut / fuel-break curve.
 
-The account is in kW/m summed over hectares, so it is area-weighted automatically
-and minimising it is the scheduling gradient: a treated track carries the treated
-state's curve instead of the baseline one.
+That distinction decides which accounts are meaningful:
 
-Why there is no static "reduction" account: the treated track restarts its age at
-treatment, so a baseline-minus-state curve evaluated at a common age does not
-reproduce the simulated difference. Measured on the FB schedule, the static delta
-under-reported the simulated drop by 5.4e7 kW/m-ha and the residual changed with
-time. A reduction account has to be computed per schedule, not compiled once.
+- ``feature.HeadFireIntensity`` — always compiled. The state's HFI at the track's
+  age; treated tracks carry the treated curve instead of the baseline one.
+
+A ``feature.HFIReduction`` account (baseline minus state at the same age) is the
+obvious companion, but it is **not** compiled: it only reconciles when the
+treatment preserves the fragment's age, and WS4 resets age to 0 on every compiled
+treatment because relative age adjustment is not implemented (`adjust` is never
+parsed, `compiler.py` hard-codes `offset: 0`, and `Treatment.reset_offset` is
+declared but unused). Measured: the static delta under-reported the FT drop by
+2.2e8 kW/m-ha. The account is switched on once WS4 honours relative adjustment.
 
 Track names carry both keys: ``AU(<au_id>) ... SILV_STATE(<state>)``.
 
@@ -67,6 +73,18 @@ def map_state(name: str) -> str:
         key = f"ft{match.group(1)}"
         return f"sf_{key}" if s.startswith("sf_") else key
     raise ValueError(f"unmapped silvicultural state: {name!r}")
+
+
+def is_age_preserving(state: str) -> bool:
+    """Return True when the treatment keeps the fragment's age.
+
+    FT and SF are declared relative with offset 0 in the ForestModel XML, so a stand
+    should continue at its current age. WS4 does not yet honour that declaration
+    (every compiled treatment resets age), so this predicate is not used to gate an
+    account: the reduction account stays off until relative adjustment lands. It is
+    kept because it is the test the fix has to satisfy.
+    """
+    return state == "baseline" or state.startswith(("ft", "sf_ft"))
 
 
 def main() -> None:
@@ -145,7 +163,10 @@ def main() -> None:
     )
 
     print(f"scenario: {args.scenario}")
-    print(f"tracks with the feature: {len(new_rows)} of {len(tracks)} (missing {missing})")
+    covered = len({row["track_id"] for row in new_rows})
+    print(f"tracks with a feature: {covered} of {len(tracks)} (missing {missing})")
+    labels = sorted({row["label"] for row in new_rows})
+    print(f"labels: {labels}")
     print(f"distinct (au, state) curves: {len({k[:2] for k in curve_id})}")
     print(f"wrote {args.out}")
 
