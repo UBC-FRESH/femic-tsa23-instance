@@ -1,5 +1,37 @@
 # Change Log
 
+## 2026-11-27 — Baseline HFI curves: density carried through TIPSY, SFC(a)/CFL(a), HFI-based steady state
+
+- **Density and diameter restored to the data chain.** The BatchTIPSY run was made without an
+  indicator bank, so `DBHq` and `TPH` were null in all 1,620 AU-age rows and no HFI curve
+  could respond to stand development. Re-ran BTC with `stand-structure-basic` (469 columns,
+  incl. `SPH000`, `DBHg000`, `BasalArea000`); `scripts/build_au_attribute_curves.py` folds it
+  into `runtime/fire/au_attribute_curves.csv` with zero nulls.
+- **Measured why the first HFI attempt was flat.** FBP HFI is invariant to crown closure for
+  C2/C3/C7/M2 (CC enters only the C6 branch of `cffdrs/rate_of_spread.py`); CC 1% and 95% give
+  identical HFI. HFI responds to CBH, CFL and SFC, so those are the age-bearing inputs.
+- **CFL(a) and SFC(a) implemented, plus a per-AU collapse found and fixed.** First cut normalised
+  CFL by each AU's own maximum basal area; every AU of a fuel type then converged on the tabular
+  default (HFI spread 1.4-2.9% while BA varied 50-160%, HFI-BA correlation -0.64 to +0.69). The
+  default is now a cohort-wide BA reference (30.2 m2/ha): spread 4.7-24%, correlation 0.97-1.00.
+  `--cfl-ba-reference au-max` reproduces the collapsed variant for comparison.
+- **Steady state chosen on HFI response.** `--steady-on hfi` (default, 2% tolerance). Median
+  `a_ss` falls from 330 yr at 0.2% tolerance to 70 yr at 10%, so the tolerance is now a
+  reported choice rather than a fixed percentage. Median `a_ss` = 110 yr at the default.
+- **Curves generated for all 45 AUs** at p90 weather; every AU now has a monotone rising HFI
+  curve that plateaus. Median `a_ss` = 110 yr (range 80-210); `HFI_ss` medians 48.1k (C2),
+  36.5k (C3), 10.6k (C7), 16.6k (M2) kW/m.
+- **Ramp shape fitted instead of assumed linear.** `--ramp saturating` (default) fits
+  `HFI_ss x (1 - exp(-a/tau_hfi)) / (1 - exp(-a_ss/tau_hfi))` per AU by least squares and
+  quantises it to 1 kW/m steps of unequal age length; `--ramp linear` keeps the old straight
+  line. Fitted `tau_hfi` median 27.5 yr (23.7-34.0), fit `R2` median 0.998 (min 0.979).
+  Step-versus-raw error falls from 37.7% MAPE to 1.1%, and from -65% to -1% at age 20.
+- **The plateau can sit slightly above the raw tail** (median +1.7%, worst +2.0%) where HFI
+  peaks then declines as basal area falls after self-thinning. That is the 2% tolerance
+  working as specified, not a defect.
+- **Method and caveats** recorded in `planning/baseline_hfi_curves.md`: constant fuel type over
+  age, uncalibrated `tau` and CFL exponent, and the single-weather caveat.
+
 ## 2026-10-21 — Hazard account completed, treatments fixed, cost-effectiveness bounded
 
 - **FT hazard rule fixed.** It matched `cc_pl_ct*`, which never occurs in this model; 57,732
