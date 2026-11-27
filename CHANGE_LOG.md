@@ -1,5 +1,29 @@
 # Change Log
 
+## 2026-11-27 — Treatment-state HFI curves and the WS4 objective gradient
+
+- **Post-treatment curves added.** `scripts/treatment_hfi_curves.py` emits HFI per AU, state
+  and age for baseline, FT30-60, SF30-60, fuel break and clearcut: 45 AUs x 11 states x 40 ages.
+  Ramp geometry is fitted once on the baseline and shared, so a treatment changes the plateau
+  rather than adding fitting noise to the delta.
+- **Effect sizes, median at the baseline steady state (p90):** FT30 4.4%, FT40 5.9%, FT50 7.4%,
+  FT60 8.8%, SF50 75.6%, fuel break 91.5%. Thinning is a weak HFI lever because surface fuel
+  dominates total fuel consumption; the clearcut is hotter early (+420 kW/m at age 1) as it
+  should be.
+- **Compiled into the model.** `scripts/add_hfi_feature.py` attaches
+  `feature.HeadFireIntensity` to all 258,825 tracks (471 distinct AU-state curves).
+- **Gradient measured end to end.** Simulating three schedules over 50 years: the FT schedule
+  moves landscape HFI by 1.065% and the FB schedule by 0.259% at offset 0, with distinct decay
+  signatures (FT 1.065% -> 0.920% as stands regrow; FB flat at ~0.26%). The objective now has
+  contrast in treatment type, area and timing.
+- **Static reduction account rejected on evidence.** The treated track resets its age at
+  treatment, so a baseline-minus-state curve at a common age under-reported the simulated drop
+  by 5.4e7 kW/m-ha with a time-varying residual. Only the absolute account is compiled; a
+  reduction metric must be computed per schedule.
+- Open items recorded in `planning/treatment_hfi_curves.md`: whether all treated states reset
+  age or only the fuel-break path, the `ft30..60` vs 0.35/0.45/0.55 intensity naming, and the
+  mismatch between persistent curve effects and the 20 yr hazard window.
+
 ## 2026-11-27 — Baseline HFI curves: density carried through TIPSY, SFC(a)/CFL(a), HFI-based steady state
 
 - **Density and diameter restored to the data chain.** The BatchTIPSY run was made without an
