@@ -1,0 +1,43 @@
+# Full-treatment objective: HFI reduction with all three budgets priced.
+#
+# Before the ws4 same-year-chain fix this could not work: `block_chain` keyed events by
+# offset, so an FT and its SF booked in the same year collapsed to one event, the second
+# treatment's products and transition were dropped, and the search saw thinning and
+# surface-fuel costs that were far too low (FT 60.7M against a reported 128.8M, SF 0).
+# With the fix the evaluator matches the simulator on FT, FB and yield exactly, and on HFI
+# to within 0.04%, so the budgets bind.
+#
+# HFI target 21,250,000,000 = 0.66% below the 21,391,009,376 baseline, with a small margin
+# under the 21,280,000,000 that the simulator must also satisfy given the evaluator's
+# slight optimism.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21250000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1000.0
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    minimum: 200000.0
+    max_weight: 10.0
+  - account: product.FuelTreatmentCost
+    year: 10
+    period_width: 10
+    maximum: 50000000.0
+    max_weight: 10.0
+  - account: product.FuelBreakCost
+    year: 10
+    period_width: 10
+    maximum: 25000000.0
+    max_weight: 10.0
+  - account: product.SurfaceFuelCost
+    year: 10
+    period_width: 10
+    maximum: 25000000.0
+    max_weight: 10.0
