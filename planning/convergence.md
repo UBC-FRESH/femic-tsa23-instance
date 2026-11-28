@@ -73,6 +73,34 @@ objective cannot be searched: every schedule whose feature targets are satisfied
 zero. `config/hfi_aspirational.yaml` is the feature-only objective used to demonstrate the
 criterion; it is explicitly not budget-constrained.
 
+## Accounting window: the bound must span the horizon
+
+A cost target at `year: 4, period_width: 5` covers offsets -1..3. A schedule can therefore
+meet the budget *inside the window* while spending more outside it. Measured: the first
+bound-satisfying run met the $25M ceiling in-window at $20.1M, but its 50-year simulation
+showed **$30.5M** of lifetime spend, with treatments spread across offsets 0-9.
+
+The fix is to align the accounting period with the simulation horizon: the cost and yield
+targets now use `year: 10, period_width: 10` (offsets 0-9). The same check then binds over
+the whole horizon:
+
+| account | value | ceiling | status |
+| --- | ---: | ---: | :---: |
+| `feature.HeadFireIntensity` | 21,279,857,667 | 21,280,000,000 | met |
+| `feature.FuelHazard` | 995,717 | 996,237 | met |
+| `product.Yield.managed.Total` | 1,417,293 | floor 200,000 | met |
+| `product.FuelBreakCost` | 24,899,836 | 25,000,000 | met |
+
+with 1,189 treatments across offsets 0-9, all of them counted.
+
+## Chunks must complete
+
+The first convergence attempt used 1-minute chunks against a 200k-iteration request. Every
+chunk hit the clock (`time_limit_reached: true`) before running its iterations, so the search
+never moved off the seed and the window reported a trivial convergence at zero range. The
+harness now resets the window when a chunk is truncated and cannot declare convergence from
+it; chunk time must be long enough for the requested iterations.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a

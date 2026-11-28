@@ -6,6 +6,10 @@
 # does respect. CC is free but raises the hazard account, so the hazard ceiling is what
 # decides how much cheap harvest the model can take before it must buy disposal.
 #
+# The cost and yield targets span the whole 10-year horizon (offsets 0-9), not a
+# 5-year window: with year 4/width 5 the search pushed treatments into years 4-9,
+# so the bound was met in-window ($20.1M) while lifetime spend was $30.5M.
+#
 # HFI ceiling 21,280,000,000 = 0.52% below the 21,391,009,376 baseline, the most the $25M
 # break budget can buy (~480 breaks reached 0.32% at $13.7M).
 targets:
@@ -20,12 +24,12 @@ targets:
     maximum: 996237.0
     max_weight: 1000.0
   - account: product.Yield.managed.Total
-    year: 4
-    period_width: 5
+    year: 10
+    period_width: 10
     minimum: 200000.0
     max_weight: 10.0
   - account: product.FuelBreakCost
-    year: 4
-    period_width: 5
+    year: 10
+    period_width: 10
     maximum: 25000000.0
     max_weight: 10.0
