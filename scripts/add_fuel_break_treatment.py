@@ -158,6 +158,10 @@ def add_fuel_break(
     new_treatments = cc.copy()
     new_treatments["treatment"] = "FB"
     new_treatments["new_track"] = new_treatments["new_track"].map(dest_to_fb)
+    # FB is a clearcut plus disposal, so its age resets. Set the age-adjustment mode
+    # explicitly instead of inheriting whatever the source CC row carries.
+    new_treatments["offset"] = 0
+    new_treatments["relative"] = 0
 
     tables["curves"] = curves
     tables["tracks"] = pd.concat([tracks, new_tracks], ignore_index=True)
