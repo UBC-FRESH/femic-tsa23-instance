@@ -198,6 +198,49 @@ A full-treatment (CC/FB/FT/SF), budget-constrained, converged **optimisation** n
 product-target pricing fixed upstream. I cannot honestly claim it until then, and the
 feature-based workaround does not reproduce the spend.
 
+## The full-treatment converged run (after the ws4 fix)
+
+`config/hfi_full_objective.yaml` on `compiled_hfi_v4` (CC/FB/FT/SF), 100k-iteration /
+4-minute chunks, window 5, tolerance 1e-4:
+
+| chunk | HFI | hazard | treatments | truncated |
+| ---: | ---: | ---: | ---: | :---: |
+| 1 | 21,249,806,607 | 995,438 | 1,813 | no |
+| 2 | 21,249,806,607 | 995,438 | 1,813 | no |
+| 3 | 21,249,806,607 | 995,438 | 1,813 | no |
+| 4 | 21,249,806,607 | 995,438 | 1,813 | no |
+| 5 | 21,249,806,607 | 995,438 | 1,813 | no |
+
+Window range 0.00 -> converged, exit 0. Independent recomputation from `account_values.csv`
+with `ws4.opt.objective.penalty`:
+
+| account | value | bound | penalty |
+| --- | ---: | ---: | ---: |
+| `feature.HeadFireIntensity` | 21,249,806,607 | <= 21,250,000,000 | 0.00 |
+| `feature.FuelHazard` | 995,438 | <= 996,237 | 0.00 |
+| `product.Yield.managed.Total` | 1,787,656 | >= 200,000 | 0.00 |
+| `product.FuelTreatmentCost` | 35,831,729 | <= 50,000,000 | 0.00 |
+| `product.FuelBreakCost` | 24,938,755 | <= 25,000,000 | 0.00 |
+| `product.SurfaceFuelCost` | 8,828,870 | <= 25,000,000 | 0.00 |
+
+**Total 0.00.** Lifetime spend $69,599,355, all of it inside years 0-9 ($0 after), so the
+budgets are met over the horizon rather than deferred past the accounting window.
+
+1,813 treatments across the full set: 714 FB, 567 CC, 321 FT, 211 SF.
+
+Simulated over 50 years the HFI account runs -0.23% / -0.66% / -0.97% / -0.83% and the hazard
+account -0.11% / -0.08% / -0.07% / -0.22% (offsets 0/3/9/20): both improve throughout.
+
+This was impossible before the WS4 fix: the evaluator under-priced FT by 2x and SF entirely,
+so the search could spend without bound and still read an objective near zero. With
+`block_chain` applying every treatment in a year and honouring relative age, the products
+reconcile and the budgets bind.
+
+The run is still a **feasibility solve at a binding HFI target**, not a cost minimisation:
+the HFI ceiling is active, so the penalty is zero at the boundary and the search has no
+further gradient. A cost-minimising objective is now possible — the mechanism works — but it
+is a separate experiment.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a
