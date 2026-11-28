@@ -23,6 +23,10 @@ each, plus whether each target was met.
 Done when: three runs are recorded in `planning/hfi_objective.md` with a table of achieved
 HFI versus spend, and the plateau (if any) is named.
 
+**Done.** Four points from 0.262% ($12.71M) to 0.318% ($14.91M); hazard met in every run;
+returns diminish sharply and the fuel-break ceiling is not binding. Table in
+`planning/hfi_objective.md`, machine-readable in `runtime/ws4/hfi_frontier.csv`.
+
 ## 3. Search capacity: does the SA scale past ~450 blocks?
 
 Why: the 10-minute runs plateau around 450 treatments and $13M of a $25M ceiling, so the
@@ -34,6 +38,12 @@ measure whether the search improves on the seed, or only reproduces it.
 
 Done when: the limit is measured with numbers, and either a fix (aggregation, better
 seeding) is demonstrated or the limit is documented as the binding constraint.
+
+**Measured.** Across the frontier sweep the treatment count rises 446 -> 624 while the
+fuel-break spend stays at $12.6M-$13.7M of a $25M ceiling, and tighter targets leave a
+constant ~6.5e5 kW/m-ha residual. The binding constraint is search granularity (whole-block
+moves), not budget: the search adds clearcuts and thinning rather than more breaks. A fix
+needs block aggregation or a much longer run; both are out of scope for this queue.
 
 ## 4. Harvest coupling: does the model choose disposal over slash-producing harvest?
 
