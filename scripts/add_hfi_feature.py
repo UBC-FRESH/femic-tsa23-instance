@@ -79,10 +79,10 @@ def is_age_preserving(state: str) -> bool:
     """Return True when the treatment keeps the fragment's age.
 
     FT and SF are declared relative with offset 0 in the ForestModel XML, so a stand
-    should continue at its current age. WS4 does not yet honour that declaration
-    (every compiled treatment resets age), so this predicate is not used to gate an
-    account: the reduction account stays off until relative adjustment lands. It is
-    kept because it is the test the fix has to satisfy.
+    continues at its current age on the treated curve. CC and FB are absolute with
+    offset 0, so the fragment restarts at age 0. WS4 applies the mode per treatment
+    (see the `relative` column), so a baseline-minus-state account reconciles only for
+    the age-preserving states.
     """
     return state == "baseline" or state.startswith(("ft", "sf_ft"))
 
@@ -110,6 +110,10 @@ def main() -> None:
         values[(int(au), str(state))] = {
             "feature.HeadFireIntensity": list(zip(ages, group["hfi_step_kw_per_m"].astype(float)))
         }
+        if is_age_preserving(str(state)):
+            values[(int(au), str(state))]["feature.HFIReduction"] = list(
+                zip(ages, group["delta_step_kw_per_m"].astype(float))
+            )
 
     tracks = pd.read_parquet(args.dataset / "tracks.parquet")
     features = pd.read_parquet(args.dataset / "features.parquet")
