@@ -146,7 +146,8 @@ tighter target.
 Budget is not the binding constraint (about $13M of the $25M break ceiling is used), so the
 floor is search granularity: each move adds or removes whole blocks, and the last block that
 would close the gap overshoots. Reaching a genuinely tighter target needs either a longer
-run or block aggregation.
+run or block aggregation. *(The ceiling quoted here is the invented split; it is noted only
+to show it was not binding. See `config/README.md`.)*
 
 ### The lower bracket (cost pass)
 
