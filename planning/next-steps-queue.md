@@ -1,0 +1,52 @@
+# Next-steps queue
+
+Status: active queue. Each item is completed and evidenced before the next starts.
+
+## 1. Merge `UBC-FRESH/ws4#1438` (relative treatment age)
+
+Why: until this lands on `main`, a clean rebuild silently reverts to resetting age on
+every treatment, which overstates the thinning benefit by 7.6x. Branch
+`fix/1437-relative-age-adjustment`; dashboard was GREEN on all seven gates.
+
+Done when: PR merged, `main` contains the change, and the instance's build path is
+verified against a fresh `main` checkout.
+
+## 2. Frontier: HFI reduction versus spend
+
+Why: one converged point is not a result. The hazard objective has a frontier
+(21,752 -> 21,076 at $100M); the HFI objective needs the same shape.
+
+Design: same combined objective (HFI + hazard + cost ceilings), seeded with the fuel-break
+schedule, three tighter HFI targets. Record the achieved HFI and the fuel-break spend at
+each, plus whether each target was met.
+
+Done when: three runs are recorded in `planning/hfi_objective.md` with a table of achieved
+HFI versus spend, and the plateau (if any) is named.
+
+## 3. Search capacity: does the SA scale past ~450 blocks?
+
+Why: the 10-minute runs plateau around 450 treatments and $13M of a $25M ceiling, so the
+frontier is search-limited rather than budget-limited. Harvest coupling (item 4) needs
+thousands of blocks, so this has to be measured or fixed first.
+
+Design: seed with progressively larger greedy fuel-break schedules (or a longer run) and
+measure whether the search improves on the seed, or only reproduces it.
+
+Done when: the limit is measured with numbers, and either a fix (aggregation, better
+seeding) is demonstrated or the limit is documented as the binding constraint.
+
+## 4. Harvest coupling: does the model choose disposal over slash-producing harvest?
+
+Why: this is the thesis differentiator. FB carries the same harvested volume as CC plus a
+$5,000/ha disposal cost, so with a yield floor and a hazard ceiling the model has to decide
+between CC (cheap, slash hazard) and FB (costly, disposal).
+
+Done when: a run with a yield floor and a hazard ceiling is reported, with the CC:FB mix
+and cost compared against the same run without the hazard ceiling.
+
+## 5. Sensitivity: `sfc_tau` and `cfl_exponent`
+
+Why: these are the two uncalibrated parameters behind every curve; a committee will ask.
+
+Done when: the treatment curves are regenerated at the parameter extremes and the effect on
+the per-state HFI deltas is tabulated.
