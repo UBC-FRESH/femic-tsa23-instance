@@ -25,7 +25,6 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
-
 from ws4.model.api import Model
 
 FT_TREATMENT = "FT"
@@ -71,7 +70,6 @@ def apply_economics(
     """
     model = Model.from_dataset(dataset)
     curves = model.table("curves")
-    products = model.table("products")
 
     effective_cost = float(cost_per_ha) + (float(chipping_cost_per_ha) if chipping else 0.0)
     cost_curve_id = _next_curve_id(curves)
