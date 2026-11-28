@@ -101,6 +101,49 @@ never moved off the seed and the window reported a trivial convergence at zero r
 harness now resets the window when a chunk is truncated and cannot declare convergence from
 it; chunk time must be long enough for the requested iterations.
 
+## The converged, bound-satisfying run
+
+`config/hfi_fb_objective.yaml` on the CC/FB dataset, 100k-iteration / 3-minute chunks,
+window 5, tolerance 1e-4:
+
+| chunk | HFI | hazard | treatments | iterations | truncated |
+| ---: | ---: | ---: | ---: | ---: | :---: |
+| 1 | 21,279,857,667 | 995,717 | 1,189 | 100,000 | no |
+| 2 | 21,279,857,667 | 995,717 | 1,189 | 100,000 | no |
+| 3 | 21,279,857,667 | 995,717 | 1,189 | 100,000 | no |
+| 4 | 21,279,857,667 | 995,717 | 1,189 | 100,000 | no |
+| 5 | 21,279,857,667 | 995,717 | 1,189 | 100,000 | no |
+
+Window range 0.00 -> converged, `result.json` written, exit 0. Every chunk ran its full
+100k iterations, so convergence is not an artefact of a truncated chunk.
+
+Verification of the final schedule, independently of the search's own scalar:
+
+| account | value | bound | penalty |
+| --- | ---: | ---: | ---: |
+| `feature.HeadFireIntensity` | 21,279,857,667 | <= 21,280,000,000 | 0.00 |
+| `feature.FuelHazard` | 995,717 | <= 996,237 | 0.00 |
+| `product.Yield.managed.Total` | 1,417,293 | >= 200,000 | 0.00 |
+| `product.FuelBreakCost` | 24,899,836 | <= 25,000,000 | 0.00 |
+
+Recomputed from `account_values.csv` with `ws4.opt.objective.penalty`:
+**total 0.00**. Lifetime spend equals in-window spend ($24,899,836; nothing after year 9),
+so the budget is not being met by pushing treatments outside the accounting period.
+
+Simulated over 50 years against the empty-schedule baseline:
+
+| offset | HFI | hazard |
+| ---: | ---: | ---: |
+| 0 | -0.254% | -0.077% |
+| 3 | -0.520% | -0.052% |
+| 9 | -0.723% | -0.107% |
+| 20 | -0.579% | -0.225% |
+
+Both accounts improve at every sampled period, and the run is a **feasible, converged**
+schedule. What it is not is cost-minimal: the objective is a set of bounds, so once they are
+met the penalty is zero and the search has no further gradient — it converged because no
+move improved a zero. A cost-minimal result needs UBC-FRESH/ws4#1440 fixed first.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a
