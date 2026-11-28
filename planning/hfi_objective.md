@@ -96,7 +96,7 @@ next 0.06% costs $2.2M, because the fuel-break count saturates near 480 while th
 starts substituting clearcuts and thinning. And the fuel-break ceiling is *not* binding
 ($13.7M of $25M), so the plateau is a search limit, not a budget limit.
 
-### The response curve (post-fix, no invented budget)
+### The response curve (no invented budget)
 
 `config/hfi_response_curve.yaml`: two bounds only — HFI at the target year, hazard no worse
 than the untreated baseline. No budget, no yield floor, no cost weight. Each target was run
@@ -147,6 +147,32 @@ Budget is not the binding constraint (about $13M of the $25M break ceiling is us
 floor is search granularity: each move adds or removes whole blocks, and the last block that
 would close the gap overshoots. Reaching a genuinely tighter target needs either a longer
 run or block aggregation.
+
+### The lower bracket (cost pass)
+
+The response curve above has no cost term, so its spend is an upper bound. A lexicographic
+cost pass — the same fire bounds at weight 1e5, spend at weight 1, so the bounds are met
+first and cost is then minimised — gives the other side. Both columns are measured by
+simulation; the spend-tracking harness decided convergence on the spend, not on HFI (which is
+pinned at the target during a cost pass).
+
+| target | upper (no cost term) | lower (cost pass) | ratio | lower converged |
+| ---: | ---: | ---: | ---: | :---: |
+| 21,350,000,000 (0.26%) | $12.64M | **$4.49M** | 2.8x | yes, 7 chunks |
+| 21,250,000,000 (0.66%) | $72.25M | **$18.97M** | 3.8x | yes, 7 chunks |
+| 21,150,000,000 (1.13%) | $133.40M | $32.15M | 4.1x | no, 10-chunk cap |
+| 21,050,000,000 (1.59%) | $186.92M | $46.37M | 4.0x | no, 10-chunk cap |
+
+So the no-cost curve overstates the achievable cost by roughly **3-4x**, and the overstatement
+grows with the target. The true least-cost schedule lies at or below the lower column; for
+the two unconverged points the spend was still falling when the run stopped, so those are
+ceilings on the lower bracket, not the bracket.
+
+Two caveats on the lower column. The cost pass lets hazard drift a few units above the
+996,237 bound (996,244-996,248, about 0.001%) — the weight ladder trades a hair of the bound
+for spend, and that is visible in `report_targets.csv` rather than hidden. And the cost pass
+prefers many small cheap blocks, so the least-cost schedules are far more fragmented than
+the feasibility ones; nothing in the objective penalises fragmentation.
 
 ### Seeding matters
 
