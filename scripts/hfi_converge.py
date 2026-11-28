@@ -148,7 +148,14 @@ def main() -> None:
             handle.write(json.dumps(record) + "\n")
 
         status = "running"
-        if len(history) >= args.window:
+        if record["time_limit_reached"]:
+            # A chunk that hit its clock did not run its requested iterations, so its
+            # value is not comparable with a full chunk. Restart the window rather than
+            # declare convergence from a truncated search (this happened: 1-minute chunks
+            # never moved off the seed and "converged" trivially).
+            history = [hfi]
+            status = "TRUNCATED by time limit; window reset"
+        elif len(history) >= args.window:
             rel = _relative_range(history[-args.window :])
             record["window_relative_range"] = rel
             status = f"window range {rel:.2e} (tol {args.tolerance:.2e})"
