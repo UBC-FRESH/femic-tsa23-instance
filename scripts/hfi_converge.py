@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -181,6 +182,14 @@ def main() -> None:
         "trace": str(trace_path),
         "history": history,
     }
+    if chunks:
+        # Leave the incumbent's report at the run root so a front-end or the
+        # frontier reporter reads one path instead of hunting the last chunk.
+        last = args.out / f"chunk-{len(chunks)}"
+        for name in ("report_targets.csv", "schedule.csv", "summary.json"):
+            source = last / name
+            if source.is_file():
+                shutil.copy2(source, args.out / name)
     (args.out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({"converged": converged, "chunks": len(chunks)}))
     raise SystemExit(0 if converged else 2)
