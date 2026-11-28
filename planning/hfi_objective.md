@@ -96,23 +96,42 @@ next 0.06% costs $2.2M, because the fuel-break count saturates near 480 while th
 starts substituting clearcuts and thinning. And the fuel-break ceiling is *not* binding
 ($13.7M of $25M), so the plateau is a search limit, not a budget limit.
 
-### The post-fix frontier
+### The response curve (post-fix, no invented budget)
 
-After the WS4 pricing fixes, products reconcile and all three budgets bind. The converged
-full-treatment run (`config/hfi_full_objective.yaml` on `compiled_hfi_v4`, 1,813 treatments
-across CC/FB/FT/SF, five chunks, window range 0.00):
+`config/hfi_response_curve.yaml`: two bounds only — HFI at the target year, hazard no worse
+than the untreated baseline. No budget, no yield floor, no cost weight. Each target was run
+to convergence (window 5, tolerance 1e-4, 5 chunks, none truncated) and then **simulated** to
+measure what it actually spent.
 
-| HFI target | achieved | reduction | FT | FB | SF | total spend | penalty |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 21,250,000,000 | 21,249,806,607 | 0.66% | $35.83M | $24.94M | $8.83M | $69.60M | 0.00 |
+| HFI target | achieved | reduction | hazard | measured spend | treatments | penalty |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 21,350,000,000 | 21,335,237,900 | 0.2607% | 994,636 | $12.64M | 435 | 0.00 |
+| 21,250,000,000 | 21,249,820,877 | 0.6600% | 994,948 | $72.25M | 1,679 | 0.00 |
+| 21,150,000,000 | 21,149,983,348 | 1.1268% | 994,402 | $133.40M | 3,039 | 0.00 |
+| 21,050,000,000 | 21,050,129,706 | 1.5936% | 994,050 | $186.92M | 4,209 | 129,706 |
 
-Verified against the simulator, not only the search's own account: lifetime spend equals
-in-window spend ($69,599,355; nothing after year 9), hazard 995,438 against 996,237, and the
-independent penalty recomputation is 0.00 (see `planning/convergence.md`).
+Marginal cost, between adjacent points:
 
-One point is not a frontier. The remaining work is to sweep the HFI target with this
-objective — the mechanism now supports it, and the earlier table's shape suggests where the
-knee will be, but that shape came from mispriced products.
+| step | reduction gained | spend added | per percentage point |
+| --- | ---: | ---: | ---: |
+| 0.26% -> 0.66% | +0.399 pp | +$59.6M | $149M |
+| 0.66% -> 1.13% | +0.467 pp | +$61.2M | $131M |
+| 1.13% -> 1.59% | +0.467 pp | +$53.5M | $115M |
+
+So roughly **$1.1-1.5M per 0.01% of landscape HFI reduction** over this range, with the
+marginal rate easing slightly at larger programs. Hazard stays flat (994,050-994,948, all
+below the 996,237 baseline), so nothing is being traded into slash.
+
+Three caveats that belong with these numbers:
+
+- **Spend is an upper bound.** The objective has no cost term, so the search had no reason to
+  economise. A lexicographic cost pass on the same targets previously reached 0.66% for
+  $22.9M against the $72.25M here, so the true least-cost curve lies well below this one. The
+  shape and the ordering are meaningful; the absolute spend is not a floor.
+- **The 0.26% point is the seed, not an optimum.** The existing 435-block fuel-break schedule
+  already satisfies that target, so the search returned it unchanged.
+- **The 1.59% point misses by 0.0006%** (129,706 kW/m-ha on a 21e9 account). It is the only
+  point with a non-zero penalty.
 
 With no time limit worth spending on every point, three earlier runs show where the floor
 sits: the residual is consistently around 6.5e5 kW/m-ha (0.003%) and does not shrink with a
