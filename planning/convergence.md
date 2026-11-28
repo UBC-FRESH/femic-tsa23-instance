@@ -44,6 +44,35 @@ In the max-mitigation run the target report showed penalties of 2,300 (hazard) a
 (fuel-treatment budget) while `incumbent_objective` printed `0.0`. Until that is
 reconciled, the measured account is the trustworthy signal.
 
+## First converged run (window 3, tolerance 5e-4)
+
+`config/hfi_maxmitigation.yaml`, 200k-iteration / 2-minute chunks:
+
+| chunk | HFI | hazard | treatments |
+| ---: | ---: | ---: | ---: |
+| 1 | 21,006,952,014 | 998,786 | 21,928 |
+| 2 | 20,968,293,760 | 998,474 | 26,130 |
+| 3 | 20,968,293,760 | 998,474 | 26,130 |
+| 4 | 20,968,293,760 | 998,474 | 26,130 |
+
+Window range 0.00e+00 at chunk 4 -> converged, `result.json` written, exit 0. The criterion
+works: the run stopped because the answer stopped moving, not because a clock expired.
+
+## What the converged run also exposed
+
+The converged schedule holds HFI at 20.968e9 (2.0% below baseline) but **breaches the
+hazard ceiling** (998,474 against 996,237) and ignores the cost budgets. The cause is
+`UBC-FRESH/ws4#1440`: the optimizer does not price `product.*` targets. On the same
+schedule the search reported `incumbent_objective: 0.0` while the run's own
+`report_targets.csv`, and an independent recomputation from `account_values.csv` with
+`ws4.opt.objective.penalty`, both score **4.8e9**.
+
+So the convergence criterion is sound, and the objective under which it converged is not
+yet trustworthy for anything with a budget. Until #1440 is fixed, a budget-constrained
+objective cannot be searched: every schedule whose feature targets are satisfied ties at
+zero. `config/hfi_aspirational.yaml` is the feature-only objective used to demonstrate the
+criterion; it is explicitly not budget-constrained.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a
