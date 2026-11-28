@@ -111,6 +111,16 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--chunk-iterations", type=int, default=200000)
     parser.add_argument("--chunk-time", default="00:02:00")
+    parser.add_argument(
+        "--track",
+        choices=("hfi", "spend"),
+        default="hfi",
+        help=(
+            "Quantity whose windowed range decides convergence. `hfi` suits a feasibility pass; "
+            "`spend` is required for a cost pass, where HFI is pinned at the target and the "
+            "spend is what is still falling."
+        ),
+    )
     parser.add_argument("--window", type=int, default=10)
     parser.add_argument("--tolerance", type=float, default=1e-4)
     parser.add_argument("--max-chunks", type=int, default=8)
@@ -143,8 +153,14 @@ def main() -> None:
         record["chunk"] = index
         current = Path(str(record["schedule"]))
         chunks.append(record)
-        hfi = float(record["hfi"])
-        history.append(hfi)
+        if args.track == "spend":
+            tracked = sum(
+                float(record[key] or 0.0)
+                for key in ("fuel_break_cost", "fuel_treatment_cost", "surface_fuel_cost")
+            )
+        else:
+            tracked = float(record["hfi"])
+        history.append(tracked)
         with trace_path.open("a") as handle:
             handle.write(json.dumps(record) + "\n")
 
@@ -154,7 +170,7 @@ def main() -> None:
             # value is not comparable with a full chunk. Restart the window rather than
             # declare convergence from a truncated search (this happened: 1-minute chunks
             # never moved off the seed and "converged" trivially).
-            history = [hfi]
+            history = [tracked]
             status = "TRUNCATED by time limit; window reset"
         elif len(history) >= args.window:
             rel = _relative_range(history[-args.window :])
@@ -164,7 +180,7 @@ def main() -> None:
                 converged = True
                 status = f"CONVERGED {status}"
         print(
-            f"chunk {index}: HFI {hfi:,.0f} hazard {record['hazard']:,.0f} "
+            f"chunk {index}: HFI {float(record['hfi']):,.0f} hazard {float(record['hazard']):,.0f} "
             f"treatments {record['treatments']} | {status}",
             flush=True,
         )
@@ -176,7 +192,7 @@ def main() -> None:
         "chunks": len(chunks),
         "window": args.window,
         "tolerance": args.tolerance,
-        "tracked": TRACKED,
+        "tracked": "spend" if args.track == "spend" else TRACKED,
         "final_hfi": chunks[-1]["hfi"] if chunks else None,
         "final_schedule": chunks[-1]["schedule"] if chunks else None,
         "trace": str(trace_path),
