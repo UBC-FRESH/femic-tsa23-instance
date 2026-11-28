@@ -89,40 +89,48 @@ Three schedules simulated on the compiled dataset, 50 years:
 | offset | baseline | FT schedule | FB schedule | FT drop | FB drop |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | -1 | 20.875e9 | 20.875e9 | 20.875e9 | 0.000% | 0.000% |
-| 0 | 20.875e9 | 20.653e9 | 20.821e9 | 1.065% | 0.259% |
-| 1 | 21.052e9 | 20.836e9 | 20.996e9 | 1.025% | 0.266% |
-| 2 | 21.224e9 | 21.014e9 | 21.168e9 | 0.988% | 0.263% |
-| 3 | 21.391e9 | 21.187e9 | 21.335e9 | 0.953% | 0.261% |
-| 4 | 21.553e9 | 21.355e9 | 21.498e9 | 0.920% | 0.258% |
+| 0 | 20.875e9 | 20.846e9 | 20.821e9 | 0.139% | 0.259% |
+| 1 | 21.052e9 | 21.023e9 | 20.996e9 | 0.140% | 0.266% |
+| 2 | 21.224e9 | 21.194e9 | 21.168e9 | 0.140% | 0.263% |
+| 3 | 21.391e9 | 21.361e9 | 21.335e9 | 0.141% | 0.261% |
+| 4 | 21.553e9 | 21.523e9 | 21.498e9 | 0.141% | 0.258% |
 
 The objective responds to treatment type (FT vs FB), to treated area, and to
-timing (the FT effect decays as stands regrow; the FB effect is near-constant).
-That is the contrast the scheduler needs.
+timing (the FT reduction account grows slowly as stands move along the treated
+curve; the FB effect is near-constant). That is the contrast the scheduler needs.
 
-## Why there is no static "reduction" account (yet)
+## The static reduction account, and the bug that blocked it
 
-A baseline-minus-state curve evaluated at a common age only reconciles with the
-simulation when both are read at the same age, which requires the treatment to
-preserve age. The ForestModel XML asks for exactly that for FT (`adjust="R"`), but
-**WS4 does not implement relative age adjustment**:
+A baseline-minus-state curve evaluated at a common age reconciles with the
+simulation only when the treatment preserves the fragment's age. The ForestModel
+XML asks for exactly that on FT (`adjust="R"`), but WS4 did not honour it: `adjust`
+was never parsed, `compiler.py` hard-coded `offset: 0`, the `treatments` schema had
+no relative column, `sim/engine.py` set the offset absolutely, and
+`Treatment.reset_offset` was declared but unused. Every compiled treatment reset
+age to 0, FT included.
 
-1. `ws4/io/forest_model_xml.py:289-290` parses `minage`, `maxage` and `<assign>`
-   transitions; the `adjust` attribute is never read.
-2. `ws4/build/compiler.py` writes `"offset": 0` hard-coded for every treatment row.
-3. `ws4/model/schema.py:113-125` has no relative/reset column on `treatments`.
-4. `ws4/sim/engine.py:471` sets `offsets[index] = treatment[1]` (absolute).
-5. `ws4/model/types.py:119` declares `reset_offset: bool = True`, unused anywhere.
+That was fixed upstream as `UBC-FRESH/ws4#1437` (branch
+`fix/1437-relative-age-adjustment`). `treatments` now carries a `relative` column,
+relative offset 0 preserves age, and absolute offset 0 still resets it.
 
-So every compiled treatment resets age to 0, FT included. Measured consequence: the
-static delta under-reported the FT drop by 2.2e8 kW/m-ha and the FB drop by 5.4e7,
-with a residual that changes over time. The reduction account is therefore compiled
-only for age-preserving states once WS4 honours relative adjustment; until then it
-is an approximation that the simulator does not confirm.
+Verification on this dataset, 50-year simulation:
 
-The fix belongs in WS4, not in the instance: carry `adjust` through the parser and
-compiler into a `relative` column, and apply `offset = offset + delta` instead of
-`offset = delta` when relative. That is the change that makes `adjust="R"` mean
-what Patchworks means by it.
+| offset | FT HFI | FT reduction account | residual (baseline − HFI − reduction) |
+| ---: | ---: | ---: | ---: |
+| -1 | 20,875,269,427 | 0 | **0.00** |
+| 0 | 20,846,179,879 | 29,089,549 | **0.00** |
+| 1 | 21,022,880,989 | 29,406,273 | **0.00** |
+| 2 | 21,194,069,125 | 29,722,996 | **0.00** |
+| 3 | 21,360,969,656 | 30,039,720 | **0.00** |
+
+The identity closes exactly for the age-preserving states. The FB schedule, which
+is absolute and resets age, still carries no reduction account, by design.
+
+**This changes the measured treatment benefit by a factor of about 7.6.** Before
+the fix, FT appeared to move landscape HFI by 1.065%; the apparent benefit included
+an age reset the treatment does not perform. With relative age honoured, FT moves
+it by 0.139% (29.1e6 kW/m-ha). FB, being absolute either way, is unchanged at
+0.259%.
 
 ## Caveats
 

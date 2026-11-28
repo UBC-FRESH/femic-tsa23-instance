@@ -1,5 +1,23 @@
 # Change Log
 
+## 2026-11-28 — WS4 relative age adjustment landed; FT benefit corrected by 7.6x
+
+- **Fixed upstream as `UBC-FRESH/ws4#1437`** (branch `fix/1437-relative-age-adjustment`):
+  `treatments` carries a `relative` column, `adjust`/`offset` are parsed, relative offset 0
+  preserves age, absolute offset 0 still resets it, and older datasets default to absolute.
+  Dashboard **GREEN** on all seven gates in WS4.
+- **The reduction account now reconciles exactly.** FT residual `0.00` at every period, and the
+  account is non-zero (29.1e6 kW/m-ha at offset 0). FB, being absolute, still carries no
+  reduction account by design.
+- **FT's measured benefit falls from 1.065% to 0.139%** of landscape HFI — a factor of 7.6. The
+  larger figure was an artefact of the age reset: the treated track was restarting at age 0.
+  FB is unchanged at 0.259% because it resets age either way.
+- `feature.HFIReduction` is re-enabled for the age-preserving states (FT, SF) in
+  `scripts/add_hfi_feature.py`; the full ordering of levers is unchanged (FT 8.8% at the
+  steady state, SF 75.6%, FB 91.5% per treated hectare).
+- Verified on `runtime/ws4/compiled_rel` + `compiled_hfi_rel` (a copy of `compiled_sf` whose
+  treatments declare their true age mode).
+
 ## 2026-11-27 — Treatment-state HFI curves and the WS4 objective gradient
 
 - **Post-treatment curves added.** `scripts/treatment_hfi_curves.py` emits HFI per AU, state
