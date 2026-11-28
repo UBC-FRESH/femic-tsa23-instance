@@ -144,6 +144,32 @@ schedule. What it is not is cost-minimal: the objective is a set of bounds, so o
 met the penalty is zero and the search has no further gradient — it converged because no
 move improved a zero. A cost-minimal result needs UBC-FRESH/ws4#1440 fixed first.
 
+## A real data defect: thinning on natural stands was free
+
+Found while chasing #1440. `scripts/apply_fuel_treatment_economics.py` derived its FT track
+list from tracks that **already carried an FT product row**, so it only patched the planted
+(`cc_pl`) lane. Every FT treatment on a `baseline` (natural) track therefore had **no
+products at all**: no `FuelTreatmentCost`, no harvested volume. 42,656 of 100,388 FT
+treatments were free in every account, and the search used them accordingly.
+
+Fixed by deriving the track list from the `treatments` table (every track that *offers* FT).
+Rebuilt the chain (`compiled_ft_econ_v4 -> compiled_sf_v4 -> compiled_hfi_v4`) and verified
+coverage:
+
+```
+treatment  state            n      covered
+CC         baseline     11,167    11,167
+FT         baseline     42,656    42,656     <- was 0
+FT         cc_pl        57,732    57,732
+FB/SF/CC   ...          ...       ...
+uncovered total: 0
+```
+
+This does **not** fix #1440. With the data fixed, the same full-treatment run still reports
+`incumbent_objective = 230.8` against a `report_targets` penalty of `8.34e9`, and disabling
+the LNS operator (so only single-block moves run) does not change it. The pricing defect is
+in WS4, not in the dataset.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a

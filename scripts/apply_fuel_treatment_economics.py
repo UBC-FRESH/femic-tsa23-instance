@@ -88,8 +88,20 @@ def apply_economics(
     )
     model.tables["curves"] = curves
 
+    # Every track that *offers* FT needs the economics, not only the tracks that already
+    # carry an FT product row. Deriving this from `products` was circular: the natural
+    # (baseline) lane has no FT products in the FEMIC export, so it never received the
+    # cost and thinning on natural stands was free in every account.
     ft_track_ids = sorted(
-        products.loc[products["treatment"] == FT_TREATMENT, "track_id"].unique().tolist()
+        {
+            int(track)
+            for track, treatment in zip(
+                model.table("treatments")["track_id"],
+                model.table("treatments")["treatment"],
+                strict=True,
+            )
+            if treatment == FT_TREATMENT
+        }
     )
     rows: list[dict[str, object]] = [
         {
