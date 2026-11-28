@@ -1,0 +1,24 @@
+# Response curve: what does a given HFI reduction cost?
+#
+# Two bounds only, both defensible without a policy number:
+#   - HFI at the target year, the thing being reduced;
+#   - hazard no worse than the untreated baseline, i.e. do not trade intensity for slash.
+#
+# No budget, no yield floor, no cost weight. Spend is an *outcome*, measured by simulation
+# after the fact and reported per point. A budget is a policy choice; the curve is what lets
+# someone make it.
+#
+# Consequence to state with any number from this file: without a cost term the search has no
+# reason to economise, so the spend it lands on is an upper bound on what the reduction needs,
+# not the least-cost schedule for it.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21250000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
