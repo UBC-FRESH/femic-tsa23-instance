@@ -1,0 +1,46 @@
+# Harvest coupling: does the model choose disposal (FB) over slash-producing harvest (CC)?
+#
+# `product.Yield.managed.Total` is a flow in the treatment year, so the floor is a period
+# total (period_width 5). The seeded fuel-break schedule yields 211,494 over the first
+# period (offset 0: 204,845; offset 1: 6,649), so a floor of 200,000 keeps the seed
+# feasible and forces the search to preserve harvest while it meets the fire targets.
+#
+# FB and CC carry the *same* harvested volume; FB adds product.FuelBreakCost at $5,000/ha.
+# With the hazard ceiling in force, a clearcut's slash pulse (feature.FuelHazard 2.0 for
+# three years) has to be paid for, so the search should keep FB where CC would breach the
+# ceiling. The control run drops the hazard target and should substitute CC for FB.
+#
+# Baselines as the optimizer reports them (empty schedule, p90, year 4):
+#   feature.HeadFireIntensity = 21,391,009,376
+#   feature.FuelHazard        = 996,237
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21335000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 1.0
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 50000000.0
+    max_weight: 10.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
