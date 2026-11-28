@@ -1,0 +1,28 @@
+# Fuel mitigation scheduled concurrently with a timber supply program.
+#
+# Harvest floor = the published AAC. The 100 Mile House TSA determination of 2013 (rationale
+# `23ts13ra.pdf`, p.30) sets 2,000,000 m3/yr to November 2018 and 1,000,000 m3/yr from
+# November 7, 2018, of which at most 500,000 m3/yr may come from live trees. For a 10-year
+# horizon that is 10,000,000 m3 of harvest, and the model must produce it while also meeting
+# the fire bounds. Clearcuts are how BC harvests, so CC is available and free in this model;
+# the point is to see what fuel mitigation costs and achieves *on top of* that harvest,
+# not in a world where harvesting only happens for fire reasons.
+#
+# Weights: all three bounds carry 1e5 per unit, so they are effectively hard and the search
+# trades neither away silently. Fuel-treatment cost is not constrained here; it is measured.
+targets:
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    minimum: 10000000.0
+    max_weight: 1.0
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21250000000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 100000.0
