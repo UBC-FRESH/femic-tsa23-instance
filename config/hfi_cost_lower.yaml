@@ -1,0 +1,35 @@
+# Lower bracket: least-cost schedule meeting the same fire bounds.
+#
+# Lexicographic intent, implemented with weights: the fire bounds are near-hard (1e5 per
+# unit) and every dollar spent carries 1, so a 1 kW/m-ha overshoot costs as much as
+# $100,000. The search therefore meets the bounds first and only then minimises spend.
+#
+# The weights are a numerical device, not a measurement. The honest report is a pair per
+# target — the feasibility pass (upper bracket, no cost term) and this pass (lower bracket)
+# — with the achieved fire values checked afterwards, not assumed.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21350000000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 100000.0
+  - account: product.FuelTreatmentCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.SurfaceFuelCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
