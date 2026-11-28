@@ -1,0 +1,47 @@
+# Maximise mitigation at a budget: the objective this thesis actually asks for.
+#
+# The bounds-only objectives score zero penalty once feasible, so the search has nothing to
+# improve and returns the seed. The cost-minimising variants have the opposite defect: with
+# no budget ceiling they spend without limit ($703M in one run).
+#
+# This formulation gives the search a one-sided direction with a hard budget:
+#   - the HFI ceiling is set below what is reachable (21.0e9 against a 21.39e9 baseline), so
+#     the HFI gap is always positive and the search is always pushed downward;
+#   - the cost ceilings are the real budgets ($50M FT, $25M FB, $25M SF) with a high weight,
+#     so breaching them is never worth the HFI gain;
+#   - hazard and yield stay as bounds.
+#
+# It answers "maximise future fire-risk mitigation at a given fuel-treatment budget".
+#
+# Baselines (empty schedule, p90, year 4): HFI 21,391,009,376, hazard 996,237.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21000000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 100.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 100.0
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 50000000.0
+    max_weight: 100.0
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 100.0

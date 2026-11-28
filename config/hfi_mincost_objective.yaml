@@ -1,0 +1,51 @@
+# Cost-minimising formulation: the first objective in this instance with a gradient.
+#
+# Every earlier objective was a set of one-sided bounds. A feasible schedule scored zero
+# penalty, so every feasible schedule tied and the search returned the seed. Here the cost
+# accounts carry `maximum: 0` with a small weight, so spending is penalised continuously and
+# the search has a reason to move: it must find the cheapest schedule that still satisfies
+# the HFI, hazard and yield bounds.
+#
+# The HFI ceiling is deliberately slack (21,400,000,000, a 0.04% reduction) so there is room
+# to trade. With the previous 21,335,000,000 ceiling the seed had only 126,388 kW/m-ha of
+# headroom and any cost saving would breach it, which is why cost minimisation needs slack.
+#
+# Weights: HFI and hazard 1.0 per unit of overshoot; costs 0.001 per dollar. At that scale a
+# marginal fuel break saves ~$50,000 (50 penalty) but raises HFI by ~130,000 kW/m-ha
+# (130,000 penalty), so the search stops at the constraint boundary rather than trading
+# through it — the bounds behave as near-hard constraints with a usable gradient.
+#
+# Baselines (empty schedule, p90, year 4):
+#   feature.HeadFireIntensity = 21,391,009,376
+#   feature.FuelHazard        = 996,237
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21400000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 0.0
+    max_weight: 0.001
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 0.0
+    max_weight: 0.001
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 0.0
+    max_weight: 0.001

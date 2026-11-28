@@ -1,0 +1,37 @@
+# Control for `config/hfi_mincost_objective.yaml`: identical HFI, hazard and yield bounds,
+# but the cost accounts are ordinary ceilings instead of minimisation targets.
+#
+# Every bound is satisfiable by the seed, so under this formulation the seed scores zero
+# penalty and ties with every other feasible schedule — the search has no reason to move.
+# Comparing this against the min-cost run isolates the effect of the cost gradient.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21400000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 50000000.0
+    max_weight: 10.0
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
