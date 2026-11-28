@@ -1,0 +1,41 @@
+# Combined fire objective: reduce head-fire intensity without raising fuel hazard.
+#
+# Why both accounts: `feature.HeadFireIntensity` is compiled from the monotone step curve,
+# so a clearcut resets the stand to age 0 and reads as low intensity. The slash pulse that
+# makes a fresh clearcut the hottest state is carried by `feature.FuelHazard` (2.0 for three
+# years). An HFI-only objective therefore rewards clearcutting and raises near-term hazard;
+# measured in planning/hfi_objective.md (95 CC, HFI -0.017%, hazard +0.008%).
+#
+# Baseline as the optimizer reports it (empty schedule, p90 weather, year 4):
+#   feature.HeadFireIntensity = 21,391,009,376 kW/m-ha
+#   feature.FuelHazard       = 996,237
+# Note the indexing: the optimizer's year 4 is offset 3 in a `ws4 simulate` run.
+#
+# Targets: a 0.24% HFI reduction (reachable inside the $25M fuel-break ceiling) and a hazard
+# ceiling at the baseline, so a clearcut's slash spike has to be paid for in the same search.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21340000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 50000000.0
+    max_weight: 10.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
