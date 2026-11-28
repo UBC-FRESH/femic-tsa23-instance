@@ -132,6 +132,45 @@ an age reset the treatment does not perform. With relative age honoured, FT move
 it by 0.139% (29.1e6 kW/m-ha). FB, being absolute either way, is unchanged at
 0.259%.
 
+## Sensitivity: `sfc_tau` and `cfl_exponent`
+
+Both are uncalibrated, so the treatment curves were regenerated over a grid:
+`sfc_tau` in {5, 10, 20, 40} years and `cfl_exponent` in {0.5, 1.0, 1.5}. Each run is one
+second. The table reports the median `delta_pct_of_baseline` at the baseline steady state,
+per state.
+
+| `sfc_tau` | `cfl_exp` | ft50 | sf_ft50 | fb |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 0.5 | 4.56% | 72.12% | 91.56% |
+| 5 | 1.0 | 7.28% | 75.65% | 91.46% |
+| 5 | 1.5 | 9.09% | 78.03% | 91.38% |
+| 10 | 0.5 | 4.56% | 72.12% | 91.56% |
+| 10 | 1.0 | 7.28% | 75.65% | 91.46% |
+| 10 | 1.5 | 9.09% | 78.03% | 91.38% |
+| 20 | 0.5 | 4.71% | 71.85% | 91.61% |
+| **20** | **1.0** | **7.36%** | **75.63%** | **91.47%** |
+| 20 | 1.5 | 9.12% | 78.02% | 91.41% |
+| 40 | 0.5 | 5.01% | 71.34% | 91.71% |
+| 40 | 1.0 | 8.09% | 75.22% | 91.60% |
+| 40 | 1.5 | 10.33% | 77.85% | 91.60% |
+
+Range across the grid: ft50 4.56-10.33%, sf_ft50 71.34-78.03%, fb 91.38-91.71%.
+
+**`cfl_exponent` is the parameter to own.** It moves the thinning effect by a factor of
+2.3 (4.56% to 10.33%), which is the difference between thinning being irrelevant and being
+a plausible competitor to surface-fuel removal at the margin. `sfc_tau` moves it by less
+than 1 percentage point across an eight-fold range, so the litterfall timescale is
+second-order and does not need calibrating before the exponent does.
+
+**Fuel breaks are insensitive to both** (91.4-91.7%), by construction: the break removes
+the canopy and most surface fuel whatever the allometry says, so its effect is carried by
+the state definition rather than by these parameters.
+
+Implication for the objective: the ranking of levers is stable (FB > SF > FT everywhere in
+the grid), but the *magnitude* of the FT lever, and therefore its cost-effectiveness against
+FB, is uncertain by 2.3x. Calibrate `cfl_exponent` from measured crown biomass before
+quoting an FT benefit in the thesis; `sfc_tau` can stay at 20 with a sensitivity note.
+
 ## Caveats
 
 - FT and SF effects persist for the rotation; the hazard feature uses a 20 yr

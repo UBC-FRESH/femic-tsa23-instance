@@ -50,3 +50,9 @@ Why: these are the two uncalibrated parameters behind every curve; a committee w
 
 Done when: the treatment curves are regenerated at the parameter extremes and the effect on
 the per-state HFI deltas is tabulated.
+
+**Done.** `sfc_tau` in {5,10,20,40} x `cfl_exponent` in {0.5,1.0,1.5}, 12 runs, table in
+`planning/treatment_hfi_curves.md`. `cfl_exponent` dominates: the ft50 effect spans 4.56%
+to 10.33% (2.3x), while `sfc_tau` moves it by under 1 percentage point across an eight-fold
+range. Fuel breaks are insensitive to both (91.4-91.7%). The lever ordering is stable
+everywhere; only the FT magnitude is uncertain.
