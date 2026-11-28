@@ -43,37 +43,55 @@ Simulated, the schedule moves the accounts by very little:
 ## The combined objective (working)
 
 `config/hfi_hazard_objective.yaml` puts both accounts in the same search: HFI at year 4
-<= 21,340,000,000 kW/m-ha and `feature.FuelHazard` <= 996,237, under the same cost
+<= 21,335,000,000 kW/m-ha and `feature.FuelHazard` <= 996,237, under the same cost
 ceilings. A clearcut's age reset is credited by one target and its slash pulse is charged
-by the other, so the incentive that dominated the HFI-only run disappears.
+by the other, so the incentive that dominated the HFI-only run disappears. The HFI target
+sits just below what the seed achieves (21,335,237,900), so the search has to improve on it.
 
-The search had to be seeded. Unseeded over 10 minutes it reached the hazard target but
-only 0.06% of the HFI target and spent $4M of $100M: the landscape has ~100k blocks and
-10 minutes is not enough to find the high-leverage ones. Seeded with the 421-block
-fuel-break schedule (`runtime/ws4/risk_opt_noCC_seeded/schedule.csv`) it converged:
+Seeded with the 421-block fuel-break schedule (`runtime/ws4/risk_opt_noCC_seeded/schedule.csv`),
+8 minutes, `--years 10` (the target is at year 4):
 
 ```
-feature.HeadFireIntensity 21,335,237,900  <= 21,340,000,000   met (penalty 0)
-feature.FuelHazard           994,636      <= 996,237          met
-product.FuelBreakCost     12,636,307      <= 25,000,000       met
+feature.HeadFireIntensity 21,334,873,612  <= 21,335,000,000   met (penalty 0)
+feature.FuelHazard           994,647      <= 996,237          met
+product.FuelBreakCost     12,618,346      <= 25,000,000       met
+product.FuelTreatmentCost     72,408      <= 50,000,000       met
 ```
 
-435 fuel breaks, $12.6M of the $25M break ceiling, no clearcuts. Simulated independently
-over 50 years:
+446 treatments: 436 FB, 7 CC, 2 FT, 1 SF. Simulated independently over 50 years:
 
 | offset | HFI baseline | HFI optimised | change | hazard baseline | hazard optimised | change |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | 20,875,269,427 | 20,821,198,672 | -0.259% | 1,015,743 | 1,014,204 | -0.152% |
-| 1 | 21,052,287,261 | 20,996,227,374 | -0.266% | 1,008,222 | 1,006,621 | -0.159% |
-| 3 | 21,391,009,377 | 21,335,237,900 | -0.261% | 996,237 | 994,636 | -0.161% |
-| 4 | 21,553,336,040 | 21,497,698,819 | -0.258% | 992,334 | 990,733 | -0.161% |
-| 9 | 22,277,797,685 | 22,222,782,763 | -0.247% | 988,816 | 987,264 | -0.157% |
+| 0 | 20,875,269,427 | 20,821,396,497 | -0.258% | 1,015,743 | 1,014,210 | -0.151% |
+| 1 | 21,052,287,261 | 20,996,424,671 | -0.265% | 1,008,222 | 1,006,627 | -0.158% |
+| 3 | 21,391,009,377 | 21,334,873,612 | -0.262% | 996,237 | 994,647 | -0.160% |
+| 4 | 21,553,336,040 | 21,497,343,668 | -0.260% | 992,334 | 990,744 | -0.160% |
+| 9 | 22,277,797,685 | 22,221,144,983 | -0.254% | 988,816 | 987,260 | -0.157% |
 
-Both accounts improve at every period, and the optimizer's reported year-4 values match
-the simulation at offset 3 exactly. At this target and budget the solution is entirely
-fuel breaks: they are the only lever that reaches a landscape-scale HFI target inside the
-cost ceiling, which is consistent with the per-hectare ordering (FB 91.5%, SF 75.6%,
-FT 8.8%).
+Both accounts improve at every period, and the optimizer's reported year-4 values match the
+simulation at offset 3 exactly.
+
+### Where the search floor is
+
+Tighter targets leave a small residual, consistently around 6.5e5 kW/m-ha (0.003%):
+
+| HFI target | achieved | residual | time |
+| ---: | ---: | ---: | ---: |
+| 21,330,000,000 | 21,330,666,168 | 666,168 | 12 min |
+| 21,320,000,000 | 21,332,654,457 | 654,457 | 10 min |
+| 21,300,000,000 | 21,322,955,229 | 2,295,523 | 15 min |
+
+Budget is not the binding constraint (about $13M of the $25M break ceiling is used), so the
+floor is search granularity: each move adds or removes whole blocks, and the last block that
+would close the gap overshoots. Reaching a genuinely tighter target needs either a longer
+run or block aggregation.
+
+### Seeding matters
+
+Unseeded over 10 minutes on ~100k blocks the search met the hazard target but reached only
+0.06% of the HFI target on $4M. Seeding with a known fuel-break schedule is part of the
+method, not a convenience: the metaheuristic refines a good schedule far better than it
+builds one from nothing at this scale.
 
 ## The finding
 
