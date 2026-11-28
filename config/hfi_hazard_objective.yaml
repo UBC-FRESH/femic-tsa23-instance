@@ -11,13 +11,13 @@
 #   feature.FuelHazard       = 996,237
 # Note the indexing: the optimizer's year 4 is offset 3 in a `ws4 simulate` run.
 #
-# Targets: a 0.24% HFI reduction (reachable inside the $25M fuel-break ceiling) and a hazard
+# Targets: a 0.26% HFI reduction, just beyond the seed (0.259%) so the search must improve on it, and a hazard
 # ceiling at the baseline, so a clearcut's slash spike has to be paid for in the same search.
 targets:
   - account: feature.HeadFireIntensity
     year: 4
     period_width: 1
-    maximum: 21340000000.0
+    maximum: 21335000000.0
     max_weight: 1.0
   - account: feature.FuelHazard
     year: 4
