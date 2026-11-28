@@ -71,9 +71,29 @@ product.FuelTreatmentCost     72,408      <= 50,000,000       met
 Both accounts improve at every period, and the optimizer's reported year-4 values match the
 simulation at offset 3 exactly.
 
-### Where the search floor is
+### The frontier
 
-Tighter targets leave a small residual, consistently around 6.5e5 kW/m-ha (0.003%):
+Same objective and seed, three tighter HFI targets, 10 minutes each
+(`runtime/ws4/hfi_frontier.csv`, produced by `scripts/hfi_frontier_report.py`):
+
+| HFI target | achieved | reduction | target met | FB cost | total spend | FB | FT | SF | CC |
+| ---: | ---: | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 21,335,000,000 | 21,334,873,612 | 0.262% | yes | $12.62M | $12.71M | 436 | 2 | 1 | 7 |
+| 21,330,000,000 | 21,330,666,168 | 0.282% | no | $12.92M | $13.63M | 460 | 17 | 11 | 45 |
+| 21,325,000,000 | 21,325,915,611 | 0.304% | no | $13.36M | $14.59M | 479 | 32 | 18 | 79 |
+| 21,320,000,000 | 21,322,955,229 | 0.318% | no | $13.67M | $14.91M | 482 | 36 | 22 | 84 |
+
+`feature.FuelHazard` met its ceiling in every run (994,647-994,731 against 996,237), so the
+frontier is a genuine HFI-versus-spend trade rather than a hazard-versus-spend one.
+
+Two things to read off it. Returns diminish sharply: the first 0.26% costs $12.7M and the
+next 0.06% costs $2.2M, because the fuel-break count saturates near 480 while the search
+starts substituting clearcuts and thinning. And the fuel-break ceiling is *not* binding
+($13.7M of $25M), so the plateau is a search limit, not a budget limit.
+
+With no time limit worth spending on every point, three earlier runs show where the floor
+sits: the residual is consistently around 6.5e5 kW/m-ha (0.003%) and does not shrink with a
+tighter target.
 
 | HFI target | achieved | residual | time |
 | ---: | ---: | ---: | ---: |
