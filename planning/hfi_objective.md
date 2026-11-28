@@ -71,7 +71,12 @@ product.FuelTreatmentCost     72,408      <= 50,000,000       met
 Both accounts improve at every period, and the optimizer's reported year-4 values match the
 simulation at offset 3 exactly.
 
-### The frontier
+### The frontier (superseded)
+
+These four points were computed **before** the WS4 same-year-chain and relative-age fixes
+(`UBC-FRESH/ws4#1440`). At that time the evaluator under-priced FT by 2x and surface fuel
+entirely, so the spend column is not trustworthy and the points must not be quoted. They are
+kept only to show the shape the old model produced.
 
 Same objective and seed, three tighter HFI targets, 10 minutes each
 (`runtime/ws4/hfi_frontier.csv`, produced by `scripts/hfi_frontier_report.py`):
@@ -90,6 +95,24 @@ Two things to read off it. Returns diminish sharply: the first 0.26% costs $12.7
 next 0.06% costs $2.2M, because the fuel-break count saturates near 480 while the search
 starts substituting clearcuts and thinning. And the fuel-break ceiling is *not* binding
 ($13.7M of $25M), so the plateau is a search limit, not a budget limit.
+
+### The post-fix frontier
+
+After the WS4 pricing fixes, products reconcile and all three budgets bind. The converged
+full-treatment run (`config/hfi_full_objective.yaml` on `compiled_hfi_v4`, 1,813 treatments
+across CC/FB/FT/SF, five chunks, window range 0.00):
+
+| HFI target | achieved | reduction | FT | FB | SF | total spend | penalty |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 21,250,000,000 | 21,249,806,607 | 0.66% | $35.83M | $24.94M | $8.83M | $69.60M | 0.00 |
+
+Verified against the simulator, not only the search's own account: lifetime spend equals
+in-window spend ($69,599,355; nothing after year 9), hazard 995,438 against 996,237, and the
+independent penalty recomputation is 0.00 (see `planning/convergence.md`).
+
+One point is not a frontier. The remaining work is to sweep the HFI target with this
+objective — the mechanism now supports it, and the earlier table's shape suggests where the
+knee will be, but that shape came from mispriced products.
 
 With no time limit worth spending on every point, three earlier runs show where the floor
 sits: the residual is consistently around 6.5e5 kW/m-ha (0.003%) and does not shrink with a
