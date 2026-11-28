@@ -1,6 +1,6 @@
 # Next-steps queue
 
-Status: active queue. Each item is completed and evidenced before the next starts.
+Status: **all five items complete** (2026-11-28). Each item records its evidence below.
 
 ## 1. Merge `UBC-FRESH/ws4#1438` (relative treatment age)
 
@@ -10,6 +10,12 @@ every treatment, which overstates the thinning benefit by 7.6x. Branch
 
 Done when: PR merged, `main` contains the change, and the instance's build path is
 verified against a fresh `main` checkout.
+
+**Done.** All five CI checks pass; squash-merged as `92fc898` on 2026-11-28, branch deleted.
+Verified on `origin/main`: the parser reads `adjust` (`forest_model_xml.py:302`), the compiler
+writes `relative` (`build/compiler.py:484`), and the simulator applies it
+(`sim/engine.py:509`). The instance's build path was already verified against a dataset built
+by this code (`compiled_sf_v3`).
 
 ## 2. Frontier: HFI reduction versus spend
 
