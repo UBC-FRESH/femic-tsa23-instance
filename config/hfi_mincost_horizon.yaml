@@ -1,0 +1,47 @@
+# Cost minimisation over the full horizon.
+#
+# The first min-cost attempt (`config/hfi_mincost_objective.yaml`) counted costs at year 4
+# with `period_width: 5`, so the search cut the counted window to $11.05M but pushed $4.6M of
+# treatments into years 2-9, raising the lifetime cost to $15.69M. The objective was
+# externalising spend past its own accounting window.
+#
+# Here the cost targets are evaluated at year 49 with `period_width: 50`, so the whole
+# horizon is counted. Any treatment scheduled after year 4 costs money without improving the
+# year-4 fire bounds, so the search has no reason to defer it.
+#
+# The HFI ceiling is a real constraint this time: 21,350,000,000 is 0.19% below the
+# optimizer's baseline of 21,391,009,376 (the earlier 21,400,000,000 was above baseline and
+# therefore never bound).
+#
+# Baselines (empty schedule, p90, year 4): HFI 21,391,009,376, hazard 996,237.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21350000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 49
+    period_width: 50
+    maximum: 0.0
+    max_weight: 0.001
+  - account: product.FuelTreatmentCost
+    year: 49
+    period_width: 50
+    maximum: 0.0
+    max_weight: 0.001
+  - account: product.SurfaceFuelCost
+    year: 49
+    period_width: 50
+    maximum: 0.0
+    max_weight: 0.001

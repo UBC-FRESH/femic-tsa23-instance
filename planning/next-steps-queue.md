@@ -79,3 +79,18 @@ the per-state HFI deltas is tabulated.
 to 10.33% (2.3x), while `sfc_tau` moves it by under 1 percentage point across an eight-fold
 range. Fuel breaks are insensitive to both (91.4-91.7%). The lever ordering is stable
 everywhere; only the FT magnitude is uncertain.
+
+## 6. A real convergence criterion
+
+Why: every optimizer run so far stopped on an arbitrary limit (the 500-iteration default or
+a wall clock), so the results were feasibility points, not converged optima.
+
+Done when: the search stops because the answer stopped moving, with the criterion and the
+trace recorded, and non-convergence reported rather than hidden.
+
+**Done.** `scripts/hfi_converge.py` adapts the wbi-birds criterion (windowed relative range
+of the tracked quantity below a tolerance; `window = 10`, `tolerance = 1e-4` there).
+Chunked CLI runs with `--initial-schedule` provide the same warm-start continuation that
+`run_state_sa(stop_when=...)` gives in wbi-birds, which this WS4 build does not expose. Each
+run writes `trace.jsonl` and `result.json` and exits 2 when it does not converge. Method and
+provenance in `planning/convergence.md`.
