@@ -15,8 +15,10 @@
 - `feature.HFIReduction` is re-enabled for the age-preserving states (FT, SF) in
   `scripts/add_hfi_feature.py`; the full ordering of levers is unchanged (FT 8.8% at the
   steady state, SF 75.6%, FB 91.5% per treated hectare).
-- Verified on `runtime/ws4/compiled_rel` + `compiled_hfi_rel` (a copy of `compiled_sf` whose
-  treatments declare their true age mode).
+- Verified twice: on a hand-migrated copy of `compiled_sf`, and then on `runtime/ws4/compiled_sf_v3`,
+  rebuilt from `output/patchworks_ft/forestmodel.xml` through `build → economics → FB → hazard → SF`.
+  `compiled_sf_v3` carries `relative = 1` for FT and SF, `0` for CC and FB, passes
+  `ws4 validate`, and reproduces the same result: FT residual `0.00`, FT drop 0.139%, FB 0.259%.
 
 ## 2026-11-27 — Treatment-state HFI curves and the WS4 objective gradient
 
