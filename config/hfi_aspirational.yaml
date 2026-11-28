@@ -1,0 +1,23 @@
+# Aspirational HFI objective, feature accounts only.
+#
+# `product.*` cost targets are not priced by the optimizer (UBC-FRESH/ws4#1440), so a
+# budget-constrained objective cannot be searched until that is fixed. This file is the
+# feature-only objective used to demonstrate the convergence criterion: it pushes HFI down
+# against an aspirational ceiling and holds hazard as a bound, and both accounts are
+# features, which the search does price.
+#
+# It is NOT budget-constrained. Do not quote a cost figure from a run of this file as an
+# economic result.
+#
+# Baselines (empty schedule, p90, year 4): HFI 21,391,009,376, hazard 996,237.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21000000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1000.0
