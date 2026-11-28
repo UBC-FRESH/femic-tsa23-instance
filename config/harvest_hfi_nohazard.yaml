@@ -1,0 +1,30 @@
+# Control for the harvest coupling: the same yield floor and HFI target, but no hazard
+# ceiling. With nothing charging a clearcut's slash pulse, the search should substitute CC
+# for FB to save the $5,000/ha disposal cost. Comparing this against
+# `config/harvest_hfi_objective.yaml` isolates the effect of pricing the pulse.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21335000000.0
+    max_weight: 1.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 1.0
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 50000000.0
+    max_weight: 10.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
