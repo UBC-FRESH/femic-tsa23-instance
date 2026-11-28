@@ -54,6 +54,13 @@ between CC (cheap, slash hazard) and FB (costly, disposal).
 Done when: a run with a yield floor and a hazard ceiling is reported, with the CC:FB mix
 and cost compared against the same run without the hazard ceiling.
 
+**Done, with a null result on the optimizer and a measured answer by comparison.**
+Both optimizer runs returned the identical seed because every target is a one-sided bound:
+a feasible schedule has zero penalty, so there is no gradient once the seed is feasible. The
+controlled comparison (same 435 blocks as CC versus FB) answers the question: CC raises the
+hazard account 0.15-0.17% and its HFI advantage decays, FB lowers hazard 0.15-0.16% and holds
+its HFI benefit, for $12.6M. Full table in `planning/harvest_coupling.md`.
+
 ## 5. Sensitivity: `sfc_tau` and `cfl_exponent`
 
 Why: these are the two uncalibrated parameters behind every curve; a committee will ask.
