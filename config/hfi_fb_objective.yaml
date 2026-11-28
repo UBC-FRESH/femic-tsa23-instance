@@ -1,0 +1,31 @@
+# Fuel-break + harvest objective on a CC/FB-only dataset.
+#
+# FT and SF are removed from the dataset (the optimizer's product-target pricing is
+# broken, UBC-FRESH/ws4#1440, and a violated FT budget drives the search's scalar to ~0),
+# so the only spend this objective can incur is product.FuelBreakCost, which the search
+# does respect. CC is free but raises the hazard account, so the hazard ceiling is what
+# decides how much cheap harvest the model can take before it must buy disposal.
+#
+# HFI ceiling 21,280,000,000 = 0.52% below the 21,391,009,376 baseline, the most the $25M
+# break budget can buy (~480 breaks reached 0.32% at $13.7M).
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21280000000.0
+    max_weight: 1.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 1000.0
+  - account: product.Yield.managed.Total
+    year: 4
+    period_width: 5
+    minimum: 200000.0
+    max_weight: 10.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
