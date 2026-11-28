@@ -170,6 +170,34 @@ This does **not** fix #1440. With the data fixed, the same full-treatment run st
 the LNS operator (so only single-block moves run) does not change it. The pricing defect is
 in WS4, not in the dataset.
 
+## Attempted workaround: a feature-based cost window (not valid)
+
+`scripts/add_cost_window_feature.py` attaches `feature.BreakCostWindow` to the fuel-break
+destination tracks: $5,000/ha for ages 0..9, zero after. Because a break resets age, the
+account read at offset 9 should equal the spend of every break applied in years 0..9 — a
+feature account the search *does* price, giving a genuine cost gradient without touching
+`product.*` targets.
+
+It does not reconcile. On the 435-block seed (product cost $12,636,307, all applied in years
+0-1) the feature reads **$8,424,205 at offset 9 — 67% of the spend** — and still $323,072 at
+offset 10, when it should be zero. An account that under-counts spend by a third is not a
+valid budget surrogate, so it is not used for any result. The script is kept only as the
+record of the attempt.
+
+## Blocker
+
+The optimisation stack is working for what it can price:
+
+- feature accounts (HFI, hazard) price correctly;
+- product accounts price correctly when they are the only target, and are badly wrong when
+  mixed with feature targets at scale (`UBC-FRESH/ws4#1440`: objective 230.8 against a
+  report penalty of 8.34e9 with the data defect fixed, and with the LNS operator disabled);
+- the verified converged run above is therefore a bounds-only feasibility solve on CC/FB.
+
+A full-treatment (CC/FB/FT/SF), budget-constrained, converged **optimisation** needs the
+product-target pricing fixed upstream. I cannot honestly claim it until then, and the
+feature-based workaround does not reproduce the spend.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a
