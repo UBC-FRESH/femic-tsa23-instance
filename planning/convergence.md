@@ -241,6 +241,32 @@ the HFI ceiling is active, so the penalty is zero at the boundary and the search
 further gradient. A cost-minimising objective is now possible — the mechanism works — but it
 is a separate experiment.
 
+## The chain-versus-simulate residual (closed)
+
+The evaluator's `block_chain` path and the full simulator are now within floating-point noise
+of each other. Measured across three schedules, loading each with the canonical
+`load_schedule_csv` (which sorts events stably by offset):
+
+| schedule | HFI | hazard | yield | FT | FB | SF |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `v4_fixed` | 0.00095% | 0.00097% | 0 | 0 | 0 | 0 |
+| `v4_check` | 0.00523% | 0.00661% | 0 | 0 | 0 | 0 |
+| `v4_nolns` | 0.00428% | 0.00605% | 0 | 0 | 0 | 0 |
+
+Every product account reconciles exactly; the feature accounts differ by at most 0.007%,
+which is accumulation order rather than a modelling difference.
+
+**The earlier 0.04% HFI and $1.9M surface-fuel figures were an artefact of my comparison
+harness**, not of WS4: it built the schedule with `pandas.sort_values`, which is not stable,
+so two treatments in the same year could be presented to the evaluator in the opposite order
+from the CSV. `load_schedule_csv` sorts stably, and with it the gap is three orders of
+magnitude smaller. This is worth remembering: when comparing the evaluator to the simulator,
+load the schedule through the library, never with an ad-hoc slice.
+
+The HFI target margin in `config/hfi_full_objective.yaml` (30M, about 0.14%) was set for the
+old 0.04% figure and is now more than the residual requires. It is kept because a margin
+costs nothing and protects against the accumulation noise.
+
 ## What this changes about earlier results
 
 The earlier frontier and combined-objective runs used the 500-iteration default or a

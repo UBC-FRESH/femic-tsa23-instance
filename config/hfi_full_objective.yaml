@@ -7,9 +7,10 @@
 # With the fix the evaluator matches the simulator on FT, FB and yield exactly, and on HFI
 # to within 0.04%, so the budgets bind.
 #
-# HFI target 21,250,000,000 = 0.66% below the 21,391,009,376 baseline, with a small margin
-# under the 21,280,000,000 that the simulator must also satisfy given the evaluator's
-# slight optimism.
+# HFI target 21,250,000,000 = 0.66% below the 21,391,009,376 baseline, with a margin under
+# the 21,280,000,000 that the simulator must also satisfy. The evaluator reconciles with the
+# simulator to 0.007% or better once the schedule is loaded with `load_schedule_csv`, so the
+# margin is now larger than the residual requires; it is kept as headroom.
 targets:
   - account: feature.HeadFireIntensity
     year: 4
