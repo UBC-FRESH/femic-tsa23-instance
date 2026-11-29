@@ -169,11 +169,21 @@ grows with the target. The true least-cost schedule lies at or below the lower c
 the two unconverged points the spend was still falling when the run stopped, so those are
 ceilings on the lower bracket, not the bracket.
 
-Two caveats on the lower column. The cost pass lets hazard drift a few units above the
+Three caveats on the lower column. The cost pass lets hazard drift a few units above the
 996,237 bound (996,244-996,248, about 0.001%) — the weight ladder trades a hair of the bound
-for spend, and that is visible in `report_targets.csv` rather than hidden. And the cost pass
+for spend, and that is visible in `report_targets.csv` rather than hidden. The cost pass
 prefers many small cheap blocks, so the least-cost schedules are far more fragmented than
 the feasibility ones; nothing in the objective penalises fragmentation.
+
+The third is the serious one. These runs have **no harvest constraint and no cost on
+clearcuts**, so the search clearcuts freely, and a clearcut buys HFI reduction for nothing
+because it resets stand age. The 0.66% lower-bracket schedule
+(`runtime/ws4/lower2_21250000000/chunk-7`) clearcuts **25,687,670 m3 on 106,277 ha**, 2.5x the
+AAC, and with every FT/SF/FB treatment removed it still reaches **0.3509%** of the 0.66%
+target. So the $18.97M is buying only the remaining ~0.31 pp of real mitigation, about $0.61M
+per 0.01% — not 0.66 pp. Any cost-per-0.01% read off this column without that correction is
+understated. The harvest-constrained version, where harvest is banded at the AAC so the
+substitution is unavailable, is in `planning/concurrent_harvest.md`.
 
 ### Seeding matters
 
