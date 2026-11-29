@@ -329,6 +329,20 @@ Both converged with no truncated chunk. `hazard_by_year.py` reports no regressio
 ten years for the every-year run. The HFI-slack result survives: removing the HFI requirement
 changes the spend by 0.71%, inside the convergence tolerance.
 
+## The floor-weight A/B (converged)
+
+Does making the harvest floor hard cost anything? Same seed, same criterion, `min_weight` the
+only difference (`runtime/ws4/cost_all_years_softfloor_ab`, 5 chunks, window range 5.9e-3):
+
+| floor | spend | harvest | penalty |
+| --- | ---: | ---: | ---: |
+| soft (`min_weight: 1.0`) | $124,924,188 | 10,000,089 | 0.00 |
+| hard (`min_weight: 1e5`) | $124,969,268 | 10,000,112 | 0.00 |
+
+**$45,080, or +0.04%** — inside the convergence tolerance. Hardening the floor is free; the
+1.7% gap between the soft-floor run and the hard-floor run earlier in this file was a different
+search trajectory, not the weight.
+
 ## Reproduce
 
 ```bash
