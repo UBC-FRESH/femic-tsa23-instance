@@ -180,7 +180,7 @@ clearcuts**, so the search clearcuts freely, and a clearcut buys HFI reduction f
 because it resets stand age. The 0.66% lower-bracket schedule
 (`runtime/ws4/lower2_21250000000/chunk-7`) clearcuts **25,687,670 m3 on 106,277 ha**, 2.5x the
 AAC, and with every FT/SF/FB treatment removed it still reaches **0.3509%** of the 0.66%
-target. So the $18.97M is buying only the remaining ~0.31 pp of real mitigation, about $0.61M
+target. So the $18.97M is buying only the remaining ~0.31 pp of real mitigation, about $0.62M
 per 0.01% — not 0.66 pp. Any cost-per-0.01% read off this column without that correction is
 understated. The harvest-constrained version, where harvest is banded at the AAC so the
 substitution is unavailable, is in `planning/concurrent_harvest.md`.
