@@ -136,12 +136,24 @@ are not in the layers fetched, and the scenic and MDW boundaries have changed si
 reconstruction is therefore a *superset* of the TSR's multiple-use zone, which makes the cap
 check below conservative.
 
-**Mortality is the one attribute that cannot be sourced.** The historic aerial overview survey
-is not published as a WFS layer (requesting `WHSE_*PEST_INFEST_HISTORIC*` returns
-`InvalidParameterValue`; the open catalogue lists only current pest layers), and VRI carries no
-damage field. Pine composition is used instead, at the threshold the 2006 rationale itself uses
-to describe the exempt population: stands "with greater than 70 percent pine which are often
-projected to be more than 50 percent dead by volume".
+**Mortality is measured, not proxied.** The VRI R layer carried by
+`WHSE_FOREST_VEGETATION.VEG_COMP_LYR_R1_POLY` publishes dead volume per hectare alongside live
+volume, so the attribute the 2006 exemption actually names — "50 percent or greater dead by
+volume" — can be computed directly:
+
+```
+dead_share = DEAD_STAND_VOLUME_175 / (DEAD_STAND_VOLUME_175 + LIVE_STAND_VOLUME_175)
+```
+
+147,908 VRI polygons were pulled for the TSA envelope with only the fields needed, and joined at
+the block centroid. Result: mean dead share 0.082, **3,021 blocks at or above 50% dead**, on a
+61.5% block match (32% of the area has no VRI polygon at its centroid). The remaining 39% of
+blocks carry no mortality value and are treated as not exempt, which makes the check stricter,
+not looser.
+
+This replaces the pine-share proxy used in the previous commit, and the proxy was badly wrong:
+of 19,539 blocks with ≥70% pine, only **506** are actually ≥50% dead by volume; 19,033 were
+exempted on pine alone and 2,515 are dead without being pine-leading.
 
 ## The cap check, per landscape unit
 
@@ -149,11 +161,17 @@ projected to be more than 50 percent dead by volume".
 landscape_unit` computes, for each LU and year, the share of the zone below green-up age 17 and
 compares it with the 35% cap.
 
-| variant | groups over cap | worst |
+| exemption basis | groups over cap | worst |
 | --- | ---: | --- |
-| multiple-use, no exemption | **1 of 35** | Lower Bonaparte, 53.6% in year 7 |
-| multiple-use, MPB-exempt stands removed | **0 of 35** | Chimney, 33.7% in year 7 |
+| none | **1 of 35** | Lower Bonaparte, 53.6% in year 7 |
+| pine share ≥ 70% (the proxy I used first) | 0 of 35 | Chimney, 33.7% |
+| **dead by volume ≥ 50% (measured)** | **1 of 35** | Lower Bonaparte, 53.6% in year 7 |
 | scenic areas at a flat 10% cap | 19 of 30 | Moffat, 46.4% at year 0 |
+
+The middle row is the trap this correction exposes: exempting on pine share turns a breach into
+apparent compliance. With mortality measured, the least-cost plan exceeds the 35% cap in one
+landscape unit, and Lower Bonaparte is small — a 1,531 ha zone, so the excess is a handful of
+blocks that a scheduler could move rather than a structural conflict.
 
 So under the documented rule the least-cost plan breaches the cap in exactly one landscape
 unit, and removing the MPB-exempt stands takes even that away. Several LUs sit at 20-30% before

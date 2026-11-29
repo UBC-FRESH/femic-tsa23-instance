@@ -47,6 +47,7 @@ import argparse
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 import shapely
 
@@ -115,6 +116,15 @@ def main() -> None:
     parser.add_argument("--plan-polygons", type=Path, required=True)
     parser.add_argument("--mule-deer", type=Path, default=None)
     parser.add_argument("--vri", type=Path, nargs="+", required=True)
+    parser.add_argument(
+        "--vri-damage",
+        type=Path,
+        nargs="*",
+        default=None,
+        help="VRI R1 GeoJSON tiles carrying the dead-volume fields "
+        "(WHSE_FOREST_VEGETATION.VEG_COMP_LYR_R1_POLY). Dead share is "
+        "dead/(dead+live) volume at 17.5 cm+, which is the variable the 2006 exemption names.",
+    )
     parser.add_argument("--scenic-objective", default="Scenic Areas")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -153,7 +163,11 @@ def main() -> None:
         & (plans["LEGAL_FEAT_OBJECTIVE"] == args.scenic_objective)
     ]
     scenic_ids = flag(centroids, scenic)
-    mdw_ids = flag(centroids, gpd.read_file(args.mule_deer).to_crs(frame.crs)) if args.mule_deer else set()
+    mdw_ids = (
+        flag(centroids, gpd.read_file(args.mule_deer).to_crs(frame.crs))
+        if args.mule_deer
+        else set()
+    )
 
     vri = pd.concat([load_vri(path) for path in args.vri]).to_crs(frame.crs)
     envelope = frame.geometry.union_all().envelope.buffer(1000)
@@ -182,26 +196,63 @@ def main() -> None:
             .to_numpy(),
         }
     )
+    if args.vri_damage:
+        tiles = pd.concat([gpd.read_file(path) for path in args.vri_damage], ignore_index=True)
+        tiles = gpd.GeoDataFrame(tiles, geometry="geometry", crs="EPSG:4326").to_crs(frame.crs)
+        tiles = tiles.drop_duplicates(subset=["FEATURE_ID", "POLYGON_ID"])
+        dead = pd.to_numeric(tiles["DEAD_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
+        live = pd.to_numeric(tiles["LIVE_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
+        tiles["dead_share"] = (dead / (dead + live).replace(0, np.nan)).fillna(0.0).astype(float)
+        dead_join = gpd.sjoin(
+            centroids[["block_id", "geometry"]],
+            tiles[["dead_share", "geometry"]],
+            how="left",
+            predicate="within",
+        ).drop_duplicates("block_id")
+        out["dead_share"] = (
+            dead_join.set_index("block_id")["dead_share"].reindex(out["block_id"]).to_numpy()
+        )
+    else:
+        out["dead_share"] = pd.NA
+
     out["scenic"] = out["block_id"].isin(scenic_ids)
     out["mule_deer_winter_range"] = out["block_id"].isin(mdw_ids)
     # Table A-2: the multiple-use zone is THLB not in any other *constraint* zone. CCLUP
     # resource management zones are reporting only, so they do not exclude land here.
     out["multiple_use"] = ~out["scenic"] & ~out["mule_deer_winter_range"]
-    out["mpb_exempt"] = out["pine_pct"] >= 0.70
+    # 2006 AAC Rationale: green-up "was not in effect" for stands 50% or more dead by volume.
+    # Where the VRI damage fields are supplied this uses measured dead volume; otherwise it
+    # falls back to the pine share the rationale uses to describe that population, and the
+    # fallback is labelled in the output column name.
+    if args.vri_damage:
+        out["mpb_exempt_mortality"] = out["dead_share"].fillna(0.0) >= 0.50
+    out["mpb_exempt_pine"] = out["pine_pct"] >= 0.70
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(args.out, index=False)
 
     total = out["area_ha"].sum()
     print(f"blocks {len(out):,} | {total:,.0f} ha")
-    print(f"landscape units {out['landscape_unit'].nunique()} | unmatched {int(out['landscape_unit'].isna().sum()):,}")
     print(
-        f"cclup zones {out['cclup_zone'].nunique()} | subzones {out['cclup_subzone'].nunique()}"
+        f"landscape units {out['landscape_unit'].nunique()} | unmatched {int(out['landscape_unit'].isna().sum()):,}"
     )
-    print(f"scenic {out['scenic'].mean():.1%} of blocks | mule deer WR {out['mule_deer_winter_range'].mean():.1%}")
-    print(f"multiple-use (no scenic, no MDW) {out['multiple_use'].mean():.1%} of blocks, "
-          f"{out.loc[out['multiple_use'], 'area_ha'].sum() / total:.1%} of area")
-    print(f"pine share mean {out['pine_pct'].mean():.3f} | >=70% pine {int(out['mpb_exempt'].sum()):,} blocks")
+    print(f"cclup zones {out['cclup_zone'].nunique()} | subzones {out['cclup_subzone'].nunique()}")
+    print(
+        f"scenic {out['scenic'].mean():.1%} of blocks | mule deer WR {out['mule_deer_winter_range'].mean():.1%}"
+    )
+    print(
+        f"multiple-use (no scenic, no MDW) {out['multiple_use'].mean():.1%} of blocks, "
+        f"{out.loc[out['multiple_use'], 'area_ha'].sum() / total:.1%} of area"
+    )
+    print(
+        f"pine share mean {out['pine_pct'].mean():.3f} | >=70% pine {int(out['mpb_exempt_pine'].sum()):,} blocks"
+    )
+    if args.vri_damage:
+        matched = out["dead_share"].notna().mean()
+        print(
+            f"dead share mean {out['dead_share'].mean():.3f} | VRI match {matched:.1%} of blocks"
+            f" | >=50% dead {int(out['mpb_exempt_mortality'].sum()):,} blocks"
+        )
     print(f"wrote {args.out}")
 
 
