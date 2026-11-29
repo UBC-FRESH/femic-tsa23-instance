@@ -165,8 +165,8 @@ year-10 residual that the earlier version carried is gone.
 | | year-4 bound, soft floor | every-year bound, hard floor |
 | --- | ---: | ---: |
 | spend | $23,252,229 | **$124,969,268** |
-| mitigation increment | 0.2996 pp | 1.69 pp (measured on the soft-floor schedule) |
-| cost per 0.01% of mitigation | $776,255 | ~$0.74M (same order) |
+| mitigation increment | 0.2996 pp | **1.7058 pp** |
+| cost per 0.01% of mitigation | $776,255 | **$732,614** |
 | HFI at year 4 | 0.66% | 3.29% |
 | hazard years 5-10 | up to +3.5% above baseline | at or below baseline in every year |
 
@@ -175,9 +175,11 @@ constraint demands. The earlier $23.25M was not cheap mitigation, it was insuffi
 mitigation that satisfied one year's bound.
 
 The `$127,114,771` figure quoted earlier in this file was converged under a **soft** harvest
-floor and is superseded by `$124,969,268`. The difference is about 1.7%, and because that
-comparison also changed the starting schedule, a clean A/B (same seed, floor weight the only
-difference) is recorded in `runtime/ws4/cost_all_years_softfloor_ab`.
+floor and is superseded by `$124,969,268`. That 1.7% gap is **not** the weight: a same-seed A/B
+(`config/hfi_cost_with_harvest_all_years_softfloor.yaml`, only `min_weight` differs) converges
+to `$124,924,188` against the hard floor's `$124,969,268` — **$45,080, or +0.04%**, well inside
+the convergence tolerance. Hardening the floor is essentially free; the 1.7% was a different
+search trajectory.
 
 ### The decomposition, year by year
 
@@ -187,16 +189,16 @@ year is compared with the untreated baseline **in that year**.
 
 | year | harvest-only hazard vs base | mitigation clawback | full vs base | harvest-only HFI reduction | full HFI reduction |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | +0.708% | 0.704% | -0.002% | 0.841% | 1.660% |
-| 2 | +1.156% | 1.143% | -0.000% | 1.312% | 2.628% |
-| 3 | +1.363% | 1.345% | -0.000% | 1.492% | 3.043% |
-| 4 | +1.492% | 1.470% | -0.000% | 1.577% | 3.265% |
-| 5 | +1.535% | 1.512% | -0.000% | 1.678% | 3.396% |
-| 6 | +1.560% | 1.537% | -0.000% | 1.817% | 3.543% |
-| 7 | +1.527% | 1.553% | -0.050% | 1.928% | 3.660% |
-| 8 | +1.513% | 1.566% | -0.077% | 2.082% | 3.813% |
-| 9 | +1.523% | 1.581% | -0.082% | 2.257% | 3.993% |
-| 10 | +1.605% | 1.580% | +0.000% | 2.519% | 4.267% |
+| 1 | +0.833% | 0.826% | -0.000% | 0.994% | 1.945% |
+| 2 | +1.239% | 1.224% | -0.001% | 1.405% | 2.823% |
+| 3 | +1.417% | 1.398% | -0.000% | 1.550% | 3.163% |
+| 4 | +1.513% | 1.490% | -0.000% | 1.584% | 3.290% |
+| 5 | +1.543% | 1.520% | -0.000% | 1.691% | 3.414% |
+| 6 | +1.558% | 1.534% | -0.000% | 1.832% | 3.552% |
+| 7 | +1.528% | 1.545% | -0.041% | 1.965% | 3.680% |
+| 8 | +1.547% | 1.551% | -0.029% | 2.135% | 3.845% |
+| 9 | +1.558% | 1.560% | -0.026% | 2.317% | 4.024% |
+| 10 | +1.574% | 1.550% | -0.000% | 2.520% | 4.232% |
 
 Three things this shows that the year-4 table did not. The harvest's hazard penalty **grows**
 from +0.7% to +1.6% as the cut area accumulates, so the mitigation's job grows with it. The
