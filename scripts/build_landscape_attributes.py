@@ -98,6 +98,33 @@ def block_polygons(fragments: Path, tsa: Path) -> gpd.GeoDataFrame:
     return dissolved.rename(columns={"BLOCK": "block_id"})
 
 
+def area_weighted(
+    blocks: gpd.GeoDataFrame,
+    layer: gpd.GeoDataFrame,
+    columns: list[str],
+) -> pd.DataFrame:
+    """Return per-block area-weighted means of ``columns`` over the intersecting polygons.
+
+    A model block is a single fragment polygon from the Patchworks bundle, not a forest
+    inventory polygon, and the two coverage sets do not align. Averaging at the centroid would
+    take one inventory polygon's value for a block that may straddle several, so the value is
+    weighted by the area of each intersection instead.
+    """
+    pieces = gpd.overlay(
+        blocks[["block_id", "geometry"]],
+        layer[columns + ["geometry"]],
+        how="intersection",
+        keep_geom_type=True,
+    )
+    pieces["overlap_ha"] = pieces.geometry.area / 10_000.0
+    total = pieces.groupby("block_id")["overlap_ha"].sum()
+    out = pd.DataFrame(index=total.index)
+    for column in columns:
+        weighted = (pieces[column] * pieces["overlap_ha"]).groupby(pieces["block_id"]).sum()
+        out[column] = weighted / total
+    return out
+
+
 def flag(centroids: gpd.GeoDataFrame, layer: gpd.GeoDataFrame) -> set[int]:
     """Return the block ids whose centroid falls inside the layer."""
     joined = gpd.sjoin(
@@ -172,12 +199,7 @@ def main() -> None:
     vri = pd.concat([load_vri(path) for path in args.vri]).to_crs(frame.crs)
     envelope = frame.geometry.union_all().envelope.buffer(1000)
     vri = vri[vri.geometry.intersects(envelope)]
-    pine_join = gpd.sjoin(
-        centroids[["block_id", "geometry"]],
-        pine_fraction(vri)[["pine_pct", "geometry"]],
-        how="left",
-        predicate="within",
-    ).drop_duplicates("block_id")
+    pine_join = area_weighted(frame, pine_fraction(vri), ["pine_pct"])
 
     out = pd.DataFrame(
         {
@@ -191,9 +213,7 @@ def main() -> None:
             "cclup_subzone": zone_join.set_index("block_id")["cclup_subzone"]
             .reindex(joined["block_id"])
             .to_numpy(),
-            "pine_pct": pine_join.set_index("block_id")["pine_pct"]
-            .reindex(joined["block_id"])
-            .to_numpy(),
+            "pine_pct": pine_join["pine_pct"].reindex(joined["block_id"]).to_numpy(),
         }
     )
     if args.vri_damage:
@@ -203,15 +223,8 @@ def main() -> None:
         dead = pd.to_numeric(tiles["DEAD_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
         live = pd.to_numeric(tiles["LIVE_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
         tiles["dead_share"] = (dead / (dead + live).replace(0, np.nan)).fillna(0.0).astype(float)
-        dead_join = gpd.sjoin(
-            centroids[["block_id", "geometry"]],
-            tiles[["dead_share", "geometry"]],
-            how="left",
-            predicate="within",
-        ).drop_duplicates("block_id")
-        out["dead_share"] = (
-            dead_join.set_index("block_id")["dead_share"].reindex(out["block_id"]).to_numpy()
-        )
+        dead_join = area_weighted(frame, tiles, ["dead_share"])
+        out["dead_share"] = dead_join["dead_share"].reindex(out["block_id"]).to_numpy()
     else:
         out["dead_share"] = pd.NA
 

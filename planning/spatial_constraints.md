@@ -112,6 +112,26 @@ Unlike green-up, this one is not resolved by better parameters; it needs sub-blo
 
 ## Landscape attributes: LU, CCLUP zone, scenic, MDW, pine composition
 
+**What "block" means here, because it was ambiguous in an earlier draft of this file.** A block
+is the *model's* spatial unit: one polygon in the Patchworks fragments shapefile, one row per
+`BLOCK`, 102,128 of them for 988,816 ha. It is not a forest inventory polygon and it is not a
+legal cutblock. The compiled WS4 dataset splits each block into two track rows
+(`blocks.parquet`: 168,405 rows for 102,128 blocks), so "block" in the simulator and "block" in
+the shapefile are the same object; the fragments table is the finer split.
+
+A VRI polygon is the *inventory's* unit, with its own identifiers (`FEATURE_ID`,
+`POLYGON_ID`) and its own boundaries. The two coverage sets do not align, so a block can
+straddle several VRI polygons, and 35.8% of blocks (27.7% of the area) have no VRI polygon over
+them at all — measured by area intersection, not by centroid, and unchanged by the choice
+(34.2% by centroid). Those blocks get no mortality value and are treated as not exempt, which
+makes the cap check stricter rather than looser.
+
+Because blocks straddle inventory polygons, the VRI attributes are joined by **area-weighted
+intersection**: each block's pine share and dead share is the overlap-area-weighted mean over
+the VRI polygons it covers, not the value at its centroid. Centroid lookup had been used in the
+previous commit and is wrong for exactly this reason.
+
+
 `scripts/build_landscape_attributes.py` joins the authoritative layers to every block:
 `WHSE_LAND_USE_PLANNING.RMP_LANDSCAPE_UNIT_SVW` for landscape units, the non-legal planning
 layer's "CCLUP Zones and Subunits - updated 2003" objective for zone and subunit, the legal
@@ -145,15 +165,14 @@ volume" — can be computed directly:
 dead_share = DEAD_STAND_VOLUME_175 / (DEAD_STAND_VOLUME_175 + LIVE_STAND_VOLUME_175)
 ```
 
-147,908 VRI polygons were pulled for the TSA envelope with only the fields needed, and joined at
-the block centroid. Result: mean dead share 0.082, **3,021 blocks at or above 50% dead**, on a
-61.5% block match (32% of the area has no VRI polygon at its centroid). The remaining 39% of
-blocks carry no mortality value and are treated as not exempt, which makes the check stricter,
-not looser.
+147,908 VRI polygons were pulled for the TSA envelope with only the fields needed and joined by
+area-weighted intersection. Result: mean dead share 0.083, **3,161 blocks at or above 50%
+dead**, on a 64.2% block match (68.0% of the area). The remaining blocks carry no mortality
+value and are treated as not exempt.
 
 This replaces the pine-share proxy used in the previous commit, and the proxy was badly wrong:
-of 19,539 blocks with ≥70% pine, only **506** are actually ≥50% dead by volume; 19,033 were
-exempted on pine alone and 2,515 are dead without being pine-leading.
+of 19,286 blocks with ≥70% pine, only **506** are actually ≥50% dead by volume; the rest were
+exempted on pine alone, and a smaller set is dead without being pine-leading.
 
 ## The cap check, per landscape unit
 
