@@ -47,6 +47,38 @@ def _relative_range(values: list[float]) -> float:
     return (max(values) - min(values)) / abs(mean)
 
 
+def _violation_penalty(records: list[dict[str, object]]) -> float:
+    """Return the unweighted spatial penalty implied by a violation list.
+
+    Opening violations contribute their excess area in hectares; green-up violations their
+    shortfall in years, matching ``ws4.patch.constraints.spatial_penalty``.
+    """
+    total = 0.0
+    for record in records:
+        kind = record.get("kind")
+        if kind == "opening":
+            total += float(record["area_ha"]) - float(record["limit"])
+        elif kind == "green_up":
+            total += float(record["limit"]) - float(record["years"])
+    return total
+
+
+def _spatial_flags(spatial: dict[str, object]) -> list[str]:
+    """Return the optimizer flags for the configured spatial rules."""
+    flags: list[str] = []
+    if spatial.get("topology"):
+        flags += ["--topology", str(spatial["topology"])]
+    if spatial.get("max_opening_ha") is not None:
+        flags += ["--max-opening-ha", str(spatial["max_opening_ha"])]
+    if spatial.get("min_green_up_years") is not None:
+        flags += ["--min-green-up-years", str(spatial["min_green_up_years"])]
+    if spatial.get("spatial_weight") is not None:
+        flags += ["--spatial-weight", str(spatial["spatial_weight"])]
+    if spatial.get("constraint_strategy"):
+        flags += ["--constraint-strategy", str(spatial["constraint_strategy"])]
+    return flags
+
+
 def _chunk(
     ws4: Path,
     dataset: Path,
@@ -57,6 +89,7 @@ def _chunk(
     time_limit: str,
     years: int,
     threads: int,
+    spatial: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Run one optimizer chunk and return its measured accounts."""
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -80,6 +113,7 @@ def _chunk(
         "--out",
         str(run_dir),
     ]
+    command += _spatial_flags(spatial or {})
     subprocess.run(command, check=True, capture_output=True, text=True)
     report = pd.read_csv(run_dir / "report_targets.csv")
     schedule = pd.read_csv(run_dir / "schedule.csv")
@@ -89,6 +123,16 @@ def _chunk(
         return None if row.empty else float(row.iloc[0]["value"])
 
     summary = json.loads((run_dir / "summary.json").read_text())
+    violations = None
+    feasible = None
+    penalty = None
+    constraint_path = run_dir / "constraint_report.json"
+    if constraint_path.is_file():
+        constraint = json.loads(constraint_path.read_text())
+        records = constraint.get("violations", [])
+        violations = len(records)
+        feasible = bool(constraint.get("feasible", False))
+        penalty = _violation_penalty(records)
     return {
         "hfi": value(TRACKED),
         "hazard": value("feature.FuelHazard"),
@@ -98,6 +142,9 @@ def _chunk(
         "treatments": len(schedule),
         "iterations": int(summary.get("iterations", 0)),
         "time_limit_reached": bool(summary.get("time_limit_reached", False)),
+        "spatial_violations": violations,
+        "spatial_feasible": feasible,
+        "spatial_penalty": penalty,
         "schedule": str(run_dir / "schedule.csv"),
     }
 
@@ -113,12 +160,14 @@ def main() -> None:
     parser.add_argument("--chunk-time", default="00:02:00")
     parser.add_argument(
         "--track",
-        choices=("hfi", "spend"),
+        choices=("hfi", "spend", "spatial"),
         default="hfi",
         help=(
             "Quantity whose windowed range decides convergence. `hfi` suits a feasibility pass; "
             "`spend` is required for a cost pass, where HFI is pinned at the target and the "
-            "spend is what is still falling."
+            "spend is what is still falling. `spatial` tracks the unweighted spatial penalty "
+            "and converges only when it is zero across the whole window, because a plateau "
+            "above zero is a violated constraint, not a solution."
         ),
     )
     parser.add_argument("--window", type=int, default=10)
@@ -127,7 +176,36 @@ def main() -> None:
     parser.add_argument("--years", type=int, default=10)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--ws4", type=Path, default=DEFAULT_WS4)
+    parser.add_argument(
+        "--topology",
+        type=Path,
+        default=None,
+        help="Block topology for the spatial rules; required by any --max-opening-ha or "
+        "green-up interval.",
+    )
+    parser.add_argument("--max-opening-ha", type=float, default=None)
+    parser.add_argument("--min-green-up-years", type=int, default=None)
+    parser.add_argument(
+        "--spatial-weight",
+        type=float,
+        default=1.0,
+        help="Weight on the opening/green-up penalty. A cost pass needs this large, or "
+        "spatial violations trade one-for-one against dollars.",
+    )
+    parser.add_argument(
+        "--constraint-strategy", choices=("penalize", "reject", "repair"), default="penalize"
+    )
     args = parser.parse_args()
+
+    spatial = {
+        "topology": args.topology,
+        "max_opening_ha": args.max_opening_ha,
+        "min_green_up_years": args.min_green_up_years,
+        "spatial_weight": args.spatial_weight
+        if (args.max_opening_ha is not None or args.min_green_up_years is not None)
+        else None,
+        "constraint_strategy": args.constraint_strategy,
+    }
 
     args.out.mkdir(parents=True, exist_ok=True)
     trace_path = args.out / "trace.jsonl"
@@ -149,11 +227,14 @@ def main() -> None:
             args.chunk_time,
             args.years,
             args.threads,
+            spatial,
         )
         record["chunk"] = index
         current = Path(str(record["schedule"]))
         chunks.append(record)
-        if args.track == "spend":
+        if args.track == "spatial":
+            tracked = float(record["spatial_penalty"] or 0.0)
+        elif args.track == "spend":
             tracked = sum(
                 float(record[key] or 0.0)
                 for key in ("fuel_break_cost", "fuel_treatment_cost", "surface_fuel_cost")
@@ -172,6 +253,13 @@ def main() -> None:
             # never moved off the seed and "converged" trivially).
             history = [tracked]
             status = "TRUNCATED by time limit; window reset"
+        elif args.track == "spatial":
+            window = history[-args.window :]
+            if len(window) >= args.window and max(window) == 0.0:
+                converged = True
+                status = "CONVERGED spatial penalty zero across the window"
+            elif len(window) >= args.window:
+                status = f"spatial penalty {window[-1]:,.1f} (not zero)"
         elif len(history) >= args.window:
             rel = _relative_range(history[-args.window :])
             record["window_relative_range"] = rel
@@ -179,9 +267,15 @@ def main() -> None:
             if rel < args.tolerance:
                 converged = True
                 status = f"CONVERGED {status}"
+        spatial_note = ""
+        if record.get("spatial_violations") is not None:
+            spatial_note = (
+                f" | spatial {'OK' if record['spatial_feasible'] else 'VIOLATED'}"
+                f" ({record['spatial_violations']} records)"
+            )
         print(
             f"chunk {index}: HFI {float(record['hfi']):,.0f} hazard {float(record['hazard']):,.0f} "
-            f"treatments {record['treatments']} | {status}",
+            f"treatments {record['treatments']}{spatial_note} | {status}",
             flush=True,
         )
         if converged:
@@ -192,7 +286,14 @@ def main() -> None:
         "chunks": len(chunks),
         "window": args.window,
         "tolerance": args.tolerance,
-        "tracked": "spend" if args.track == "spend" else TRACKED,
+        "tracked": args.track if args.track in ("spend", "spatial") else TRACKED,
+        "spatial": {
+            "topology": str(args.topology) if args.topology else None,
+            "max_opening_ha": args.max_opening_ha,
+            "min_green_up_years": args.min_green_up_years,
+            "spatial_weight": spatial["spatial_weight"],
+            "constraint_strategy": args.constraint_strategy,
+        },
         "final_hfi": chunks[-1]["hfi"] if chunks else None,
         "final_schedule": chunks[-1]["schedule"] if chunks else None,
         "trace": str(trace_path),
