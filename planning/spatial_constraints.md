@@ -153,33 +153,68 @@ Landscape-unit, CCLUP-zone, scenic and MDW flags are joined at the block **centr
 adequate for layers whose polygons are much larger than a block but is an approximation and is
 recorded as one.
 
-## The cap check, per landscape unit
+## The cap check, per landscape unit — and the coverage trap
 
 `scripts/greenup_area_check.py --attributes ... --zone-column multiple_use --group-column
-landscape_unit` computes, for each LU and year, the share of the zone below green-up age 17 and
-compares it with the 35% cap.
+landscape_unit` computes, for each LU and year, the share of the zone below green-up age 17
+against the 35% cap.
 
-| exemption basis | groups over cap | worst |
-| --- | ---: | --- |
-| none | **1 of 35** | Lower Bonaparte, 53.6% in year 7 |
-| pine share ≥ 70% (the proxy I used first) | 0 of 35 | Chimney, 33.7% |
-| **dead by volume ≥ 50% (measured)** | **1 of 35** | Lower Bonaparte, 53.6% in year 7 |
-| scenic areas at a flat 10% cap | 19 of 30 | Moffat, 46.4% at year 0 |
+The first version of this check included **every** landscape unit and reported one breach:
+Lower Bonaparte at 53.6%. That was wrong, and the reason matters. Model blocks cover only part
+of each LU polygon, and the coverage varies enormously:
 
-The middle row is the trap this correction exposes: exempting on pine share turns a breach into
-apparent compliance. With mortality measured, the least-cost plan exceeds the 35% cap in one
-landscape unit, and Lower Bonaparte is small — a 1,531 ha zone, so the excess is a handful of
-blocks that a scheduler could move rather than a structural conflict.
+```
+LU coverage (model block area / LU polygon area): median 68%, min 0%, max 88%
+LUs with less than 10% coverage: 12 of 35
+Lower Bonaparte: 1,537 ha of blocks inside a 60,691 ha LU -- 2.5% coverage
+```
 
-So under the documented rule the least-cost plan breaches the cap in exactly one landscape
-unit, and removing the MPB-exempt stands takes even that away. Several LUs sit at 20-30% before
-any harvest at all — Loon 30.0%, Deadman 27.1%, Bonaparte Lake 26.3% at year 0 — so the cap is
-close to binding on the existing age structure, not only on the plan.
+A share computed on 2.5% of a landscape unit is a share of a sliver, not a LU-level result. On
+that LU the model also shows **862 ha (56.3%) already below green-up at year 0**, before any
+harvest: the breach is inherited from the initial age structure, not caused by the plan, and the
+plan reduces it to 38.8% by year 10.
 
-The scenic row is **not** a valid finding and is reported only to show why: the 10% figure is
-the 2001 report's simplification, while the VQO thresholds in the 2012 data package vary by
-class (R 2.5, PR 7.5, M 20), and the baseline already exceeds a flat 10% almost everywhere.
-Testing scenic areas properly needs the VQO class per polygon, which is a separate join.
+Restricting to the landscape units the model actually represents (≥50% coverage), on the
+converged every-year schedule:
+
+| exemption basis | groups | over the 35% cap | worst |
+| --- | ---: | ---: | ---: |
+| none | 20 | **0** | Loon, 32.79% |
+| MPB-exempt stands removed (measured mortality) | 20 | **0** | Loon, 32.90% |
+
+**Under the documented rule, the least-cost plan is compliant in every landscape unit the model
+can evaluate**, with 2.2 points of headroom at the worst one. The fifteen units below 50%
+coverage are reported as not evaluable rather than as compliant.
+
+## Scenic areas: the test is not computable from this model
+
+The VQO limits are class-specific, not a flat 10%. Table 24 of the 2012 TSA 23 TSR Data Package
+gives the maximum allowable disturbance by class, with a 3 m green-up height throughout:
+
+| class | limit |
+| --- | ---: |
+| THLB | 33% |
+| VQO P | 0.5% |
+| VQO R | 2.5% |
+| VQO PR | 7.5% |
+| VQO M | 20% |
+
+The 2001 analysis instead assigned every scenic area partial retention and a flat 10%, which is
+where my earlier figure came from. Applying Table 24 to the 253 scenic polygons with a VQO class
+gives 96 over their limit — but that number is meaningless, because:
+
+```
+scenic area in the layer: 398,289 ha
+model blocks inside scenic areas: 57,974 ha (14.6%)
+VQO polygons with less than half their area covered by model blocks: 98.7%
+median coverage of a VQO polygon: 0.0%
+```
+
+The TSR counted productive forest **outside** the THLB toward the visual-quality requirement
+(Table 24, last column: 100%). The model carries no such area, so its denominator is a small
+fraction of the viewscape and every share is inflated — 96 of 253 "breaches" is an artefact of
+that, not a finding. **A valid VQO test needs the forested area of each viewscape, which this
+model does not have.**
 
 ## What survives from the earlier work
 
@@ -192,7 +227,12 @@ spatial rules** — a 65x slowdown that is a property of the tool, not of the pa
 
 ## Next
 
-- Obtain the CCLUP zone and landscape-unit overlays to check the 35% cap where the TSR checked
-  it, and a mortality attribute to apply the MPB exemption.
-- Treat opening size as a geometry problem on sub-block units, not as a block-level cap.
-- Do not carry any 40 ha / 3-year result forward.
+- **Opening size** is the one spatial constraint still unresolved: 54 blocks are individually
+  larger than the 60 ha cap, so no schedule that cuts them can comply. The fix is real cutblock
+  geometry (`Cut_Block_all_BC.zip`, 562 MB, in the FAIB data catalogue on the FTP), which maps
+  model blocks to actual openings. Until then the opening rule is a model-granularity finding,
+  not a plan finding.
+- **Scenic areas** need the forested area of each viewscape (including non-THLB) before any VQO
+  share can be computed. Not a parameter fix; a data gap.
+- Do not carry any 40 ha / 3-year result forward, and do not quote a per-LU share for a unit
+  with low model coverage.
