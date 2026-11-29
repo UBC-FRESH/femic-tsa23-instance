@@ -122,17 +122,21 @@ def check(
             }
         )
 
-    disturbance_year: dict[int, int] = {}
+    # A block may be disturbed more than once, and WS4 compares every pair of years, so the
+    # years are kept as a list rather than collapsed to the first one.
+    disturbance_years: dict[int, list[int]] = defaultdict(list)
     for offset, nodes in disturbed.items():
         for block in nodes:
-            disturbance_year.setdefault(block, offset)
+            disturbance_years[block].append(offset)
 
     green_up: list[dict[str, object]] = []
     if min_green_up_years is not None:
         for source, target in edges:
-            if source not in disturbance_year or target not in disturbance_year:
+            if source not in disturbance_years or target not in disturbance_years:
                 continue
-            gap = abs(disturbance_year[source] - disturbance_year[target])
+            gap = min(
+                abs(a - b) for a in disturbance_years[source] for b in disturbance_years[target]
+            )
             if gap < min_green_up_years:
                 green_up.append(
                     {

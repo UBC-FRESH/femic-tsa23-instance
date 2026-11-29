@@ -1,6 +1,6 @@
 # Spatial feasibility of the least-cost mitigation schedule
 
-Status: feasibility settled by construction; the penalized search cannot close the rules.
+Status: a schedule meeting every obligation exists; the penalized search cannot close the rules.
 Date: 2026-11-29.
 Objective: `config/hfi_cost_with_harvest.yaml`.
 Scripts: `scripts/spatial_check.py`, `scripts/spatial_witness.py`, `scripts/hfi_converge.py`.
@@ -14,10 +14,13 @@ Seed: `runtime/ws4/cost_harvest2/chunk-12`, the converged least-cost plan at $23
    spatial evaluator runs **1,854 iterations in 4 minutes against 120,000 without spatial
    rules** — a 65x slowdown. Every chunk truncated, so no convergence could be declared.
 3. Repairing feasibility by deletion works and costs a third of the harvest (6.46M of 10M m3).
-4. **A compliant schedule exists by construction**: re-timing the same blocks as a graph
-   colouring gives a **zero penalty** schedule from the checker, with 2.30% HFI reduction —
-   but hazard at the target year is 1.98% above its bound.
-5. 170 blocks are individually larger than the 40 ha cap, so the opening rule cannot be
+4. Re-timing alone gives a zero-penalty schedule but breaks the hazard bound, because green-up
+   concentrates fresh slash inside the target year.
+5. **A schedule meeting every obligation now exists**: harvest 10,045,357 m3, HFI
+   21,228,345,172, hazard 995,300, spatial penalty 0.0, for $30,340,760 — 30% above the
+   non-spatial least-cost plan. Verified by the optimiser's own report and by the independent
+   checker. The mechanism is fuel breaks, which reduce HFI without a clearcut's slash.
+6. 170 blocks are individually larger than the 40 ha cap, so the opening rule cannot be
    satisfied for any schedule that cuts them. That is a granularity fact about the model.
 
 ## The rule values are a scenario, not TSA 23 policy
@@ -168,6 +171,72 @@ Under a 40 ha cap, no schedule that cuts a 190 ha block can comply. Either those
 single cutblocks in reality, or the cap has to apply to units smaller than a WS4 block. Either
 way the model's spatial granularity, not the search, is the binding limitation here.
 
+## Making it work: one schedule that meets every obligation
+
+The witnesses above each miss one obligation. The repair that closes all four separates the
+problem into what the target year can see and what it cannot:
+
+* blocks the least-cost plan disturbed by year 3 stay early, re-timed into years 0 and 3 by a
+  two-colouring of their own subgraph (so touching blocks are three years apart);
+* every other block is two-coloured into years 6 and 9, because any early/late pair is then at
+  least three years apart whatever the colours;
+* blocks that would force a third early cohort (odd cycles) and blocks larger than the opening
+  cap are dropped and reported;
+* volume lost with the oversized blocks is replaced by unscheduled blocks at year 9, where
+  they cannot touch the target-year state;
+* the HFI gap is closed with **fuel breaks in year 3**, not more clearcutting, because a fuel
+  break lowers HFI without leaving a clearcut's slash.
+
+That last point is the mechanism that resolves the HFI/hazard conflict. Hazard at the target
+year tracks how much area was recently cut; HFI tracks fuel structure. Clearcutting more to
+close HFI raises hazard; fuel breaks close HFI and lower hazard, at a price.
+
+`scripts/spatial_repair_schedule.py` builds it in one command:
+
+```
+python scripts/spatial_repair_schedule.py \
+    --schedule runtime/ws4/cost_harvest2/chunk-12/schedule.csv \
+    --topology runtime/ws4/topology_tsa23_touching.csv \
+    --fragments runtime/ws4/compiled_hfi_v4/fragments.parquet \
+    --early-through 3 --early-years 3,0 \
+    --late-volume-ha 8600 --fb-blocks 120 --fb-year 3 \
+    --out runtime/ws4/witness_final.csv
+```
+
+```
+added 220 blocks (8,629 ha) at year 9 for volume
+added 120 fuel-break blocks at year 3
+blocks kept 12,384 of 12,764
+dropped oversized 170 | dropped to break odd cycles 210
+early cohort blocks 2,012 (8,266 ha) at years (0, 3)
+late cohort blocks 10,032 at years (6, 9)
+```
+
+Verified two ways, on the schedule the optimiser itself read (`runtime/ws4/verify_final`, the
+schedule unchanged by the optimiser, `constraint_feasible: true`, 0 violation records):
+
+| obligation | value | bound | penalty |
+| --- | ---: | ---: | ---: |
+| harvest | 10,045,357 m3 | >= 10,000,000 | 0.00 |
+| harvest | 10,045,357 m3 | <= 10,100,000 | 0.00 |
+| HFI | 21,228,345,172 | <= 21,250,000,000 | 0.00 |
+| hazard | 995,300 | <= 996,237 | 0.00 |
+| spatial penalty (checker) | 0.0 | 0.0 | — |
+| spend | $30,340,760 | minimised | — |
+
+HFI is 0.760% below the untreated landscape, hazard is 0.094% below its bound, and not one
+touching pair is closer than three years or one opening wider than 40 ha.
+
+So the joint problem is feasible. What it costs is money: **$30.3M**, about 30% above the
+$23.25M least-cost plan that ignores the rules, and the difference is fuel breaks bought to
+meet HFI without spending the hazard headroom.
+
+Three honest limitations. The construction is a witness, not an optimum: nothing here shows
+$30.3M is the cheapest compliant schedule, only that a compliant one exists at that price.
+Two hundred and ten blocks were dropped to break odd cycles and 170 because they exceed the
+40 ha cap, so the block set is not the same one the least-cost plan used. And the year
+assignment (3,0 rather than 0,3) was chosen because it measured better on HFI, not derived.
+
 ## What this establishes, and what it does not
 
 Established: the least-cost plan violates a 40 ha / 3-year scenario badly; a compliant schedule
@@ -176,10 +245,13 @@ compliance pushes hazard above the bound at the target year while over-achieving
 penalized search is limited to ~1,854 iterations per 4 minutes by the spatial evaluator; and 170
 blocks exceed the opening cap outright.
 
-Not established: a compliant schedule that also meets the harvest floor, the HFI target and the
-hazard bound simultaneously. The witnesses each miss one obligation, and finding the joint
-optimum needs either a faster incremental evaluator or a smaller block set. Nothing here shows
-the joint problem is infeasible.
+Established: a compliant schedule meeting the harvest floor, the HFI target and the hazard
+bound simultaneously exists, verified by the optimiser's own report at zero penalty and by the
+independent checker at zero violations.
+
+Not established: that $30.3M is the least cost of such a schedule. The witness is a
+construction, and finding the cheapest compliant plan needs an optimiser that can move inside
+the feasible set, which the 65x evaluator slowdown currently prevents.
 
 ## Reproduce
 
