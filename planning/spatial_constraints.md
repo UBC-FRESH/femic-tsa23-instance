@@ -109,6 +109,62 @@ Unlike green-up, this one is not resolved by better parameters; it needs sub-blo
 - **Age is the model's age.** Green-up age is a height proxy; the model has no height, only
   age, so 14/17/20 years stand in for 3 m.
 
+
+## Landscape attributes: LU, CCLUP zone, scenic, MDW, pine composition
+
+`scripts/build_landscape_attributes.py` joins the authoritative layers to every block:
+`WHSE_LAND_USE_PLANNING.RMP_LANDSCAPE_UNIT_SVW` for landscape units, the non-legal planning
+layer's "CCLUP Zones and Subunits - updated 2003" objective for zone and subunit, the legal
+plan's "Scenic Areas" objective, `WHSE_WILDLIFE_MANAGEMENT.WCP_UNGULATE_WINTER_RANGE_SP` for
+mule deer winter range, and the local VRI species composition for pine share.
+
+```
+blocks 102,128 | 988,816 ha
+landscape units 35 | unmatched 0
+cclup zones 21 | subzones 15
+scenic 12.7% of blocks | mule deer WR 10.9%
+multiple-use (no scenic, no MDW) 79.4% of blocks, 73.3% of area
+pine share mean 0.272 | >=70% pine 19,539 blocks
+```
+
+**The multiple-use zone is defined the way the 2001 analysis defines it** (Table A-2): "areas
+in the timber harvesting land base not in any other zone", with the CCLUP resource management
+zones recorded as "for reporting purposes only", so they do not exclude land. Reconstructed
+from scenic and mule-deer layers it is **73.3% of the area against the TSR's 56.4%**. The gap
+is not explained away: community watersheds, selection-harvesting and pulpwood-agreement zones
+are not in the layers fetched, and the scenic and MDW boundaries have changed since 2001. The
+reconstruction is therefore a *superset* of the TSR's multiple-use zone, which makes the cap
+check below conservative.
+
+**Mortality is the one attribute that cannot be sourced.** The historic aerial overview survey
+is not published as a WFS layer (requesting `WHSE_*PEST_INFEST_HISTORIC*` returns
+`InvalidParameterValue`; the open catalogue lists only current pest layers), and VRI carries no
+damage field. Pine composition is used instead, at the threshold the 2006 rationale itself uses
+to describe the exempt population: stands "with greater than 70 percent pine which are often
+projected to be more than 50 percent dead by volume".
+
+## The cap check, per landscape unit
+
+`scripts/greenup_area_check.py --attributes ... --zone-column multiple_use --group-column
+landscape_unit` computes, for each LU and year, the share of the zone below green-up age 17 and
+compares it with the 35% cap.
+
+| variant | groups over cap | worst |
+| --- | ---: | --- |
+| multiple-use, no exemption | **1 of 35** | Lower Bonaparte, 53.6% in year 7 |
+| multiple-use, MPB-exempt stands removed | **0 of 35** | Chimney, 33.7% in year 7 |
+| scenic areas at a flat 10% cap | 19 of 30 | Moffat, 46.4% at year 0 |
+
+So under the documented rule the least-cost plan breaches the cap in exactly one landscape
+unit, and removing the MPB-exempt stands takes even that away. Several LUs sit at 20-30% before
+any harvest at all — Loon 30.0%, Deadman 27.1%, Bonaparte Lake 26.3% at year 0 — so the cap is
+close to binding on the existing age structure, not only on the plan.
+
+The scenic row is **not** a valid finding and is reported only to show why: the 10% figure is
+the 2001 report's simplification, while the VQO thresholds in the 2012 data package vary by
+class (R 2.5, PR 7.5, M 20), and the baseline already exceeds a flat 10% almost everywhere.
+Testing scenic areas properly needs the VQO class per polygon, which is a separate join.
+
 ## What survives from the earlier work
 
 The tooling is sound and is kept, because the constraints themselves are real even where my

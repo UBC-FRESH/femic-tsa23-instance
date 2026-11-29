@@ -15,7 +15,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from greenup_area_check import area_below_green_up
+from greenup_area_check import area_below_green_up, zone_area_below
 
 
 def frame(age: float = 100.0, area: float = 10.0) -> pd.DataFrame:
@@ -50,3 +50,59 @@ def test_later_harvest_restarts_the_clock() -> None:
     shares = [row["share"] for row in rows]
     assert shares[:3] == [0.0, 0.0, 0.0]
     assert shares[3:] == [1.0, 1.0, 1.0]
+
+
+def test_zone_share_uses_the_zone_denominator() -> None:
+    """The cap is a share of the zone, so the denominator is the zone's area, not the land base."""
+    fragments = pd.DataFrame(
+        {
+            "block_id": [1, 2],
+            "area_ha": [10.0, 30.0],
+            "age": [100.0, 100.0],
+        }
+    )
+    attributes = pd.DataFrame(
+        {
+            "block_id": [1, 2],
+            "multiple_use": [True, False],
+            "mpb_exempt": [False, False],
+            "landscape_unit": ["A", "A"],
+        }
+    )
+    rows = zone_area_below(
+        fragments,
+        {1: 0},
+        17,
+        1,
+        attributes=attributes,
+        zone_column="multiple_use",
+        exempt_column=None,
+        group_column="landscape_unit",
+    )
+    assert rows[0]["zone_ha"] == 10.0
+    assert rows[0]["share"] == 1.0
+
+
+def test_exempt_blocks_leave_the_numerator_and_denominator() -> None:
+    """An MPB-exempt stand is outside the constraint entirely, not merely uncounted as young."""
+    fragments = pd.DataFrame({"block_id": [1, 2], "area_ha": [10.0, 10.0], "age": [100.0, 100.0]})
+    attributes = pd.DataFrame(
+        {
+            "block_id": [1, 2],
+            "multiple_use": [True, True],
+            "mpb_exempt": [False, True],
+            "landscape_unit": ["A", "A"],
+        }
+    )
+    rows = zone_area_below(
+        fragments,
+        {1: 0},
+        17,
+        1,
+        attributes=attributes,
+        zone_column="multiple_use",
+        exempt_column="mpb_exempt",
+        group_column="landscape_unit",
+    )
+    assert rows[0]["zone_ha"] == 10.0
+    assert rows[0]["share"] == 1.0
