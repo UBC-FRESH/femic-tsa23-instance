@@ -41,6 +41,52 @@ from pathlib import Path
 import pandas as pd
 
 
+def zone_area_below(
+    fragments: pd.DataFrame,
+    harvest_years: dict[int, int],
+    green_up_age: int,
+    years: int,
+    attributes: pd.DataFrame,
+    zone_column: str,
+    exempt_column: str | None,
+    group_column: str | None,
+) -> list[dict[str, object]]:
+    """Return the share below green-up inside a zone, optionally per group and exempt set.
+
+    The denominator is the zone's own area, because the cap is a share of the zone, not of the
+    whole land base.
+    """
+    merged = fragments.merge(attributes, on="block_id", how="inner", suffixes=("", "_attr"))
+    merged = merged[merged[zone_column].fillna(False).astype(bool)]
+    if exempt_column is not None:
+        merged = merged[~merged[exempt_column].fillna(False).astype(bool)]
+    groups = [(None, merged)] if group_column is None else list(merged.groupby(group_column))
+    rows: list[dict[str, object]] = []
+    for name, part in groups:
+        total = float(part["area_ha"].sum())
+        if total <= 0:
+            continue
+        local = {block: year for block, year in harvest_years.items()}
+        for year in range(years):
+            age = part["age"].to_numpy(dtype=float) + year
+            block = part["block_id"].to_numpy()
+            for index, harvested in local.items():
+                if harvested <= year:
+                    mask = block == index
+                    age[mask] = year - harvested
+            below = float(part.loc[age < green_up_age, "area_ha"].sum())
+            rows.append(
+                {
+                    "group": name,
+                    "year": year,
+                    "area_ha": round(below, 1),
+                    "zone_ha": round(total, 1),
+                    "share": round(below / total, 4),
+                }
+            )
+    return rows
+
+
 def area_below_green_up(
     fragments: pd.DataFrame,
     harvest_years: dict[int, int],
@@ -82,6 +128,15 @@ def main() -> None:
     parser.add_argument("--green-up-age", type=int, default=17)
     parser.add_argument("--cap", type=float, default=0.35)
     parser.add_argument("--years", type=int, default=20)
+    parser.add_argument(
+        "--attributes",
+        type=Path,
+        default=None,
+        help="Block attribute table from build_landscape_attributes.py; enables the zone check.",
+    )
+    parser.add_argument("--zone-column", default="multiple_use")
+    parser.add_argument("--exempt-column", default="mpb_exempt")
+    parser.add_argument("--group-column", default="landscape_unit")
     args = parser.parse_args()
 
     fragments = pd.read_parquet(args.fragments)
@@ -92,6 +147,36 @@ def main() -> None:
             block, offset = int(block), int(offset)
             # A block disturbed more than once restarts at the latest disturbance.
             harvest_years[block] = max(offset, harvest_years.get(block, offset))
+
+    if args.attributes is not None:
+        attributes = pd.read_csv(args.attributes)
+        if args.exempt_column == "none":
+            exempt = None
+        else:
+            exempt = args.exempt_column
+        rows = zone_area_below(
+            fragments,
+            harvest_years,
+            args.green_up_age,
+            args.years,
+            attributes=attributes,
+            zone_column=args.zone_column,
+            exempt_column=exempt,
+            group_column=args.group_column or None,
+        )
+        frame = pd.DataFrame(rows)
+        worst = frame.loc[frame.groupby("group")["share"].idxmax()]
+        worst = worst.sort_values("share", ascending=False)
+        print(worst.head(15).to_string(index=False, float_format=lambda v: f"{v:,.4f}"))
+        over = int((worst["share"] > args.cap).sum())
+        print()
+        print(
+            f"groups {len(worst)} | cap {args.cap:.0%} | over cap {over} | "
+            f"worst {worst['share'].max():.2%} ({worst.iloc[0]['group']}, year {int(worst.iloc[0]['year'])})"
+            if len(worst)
+            else "no groups"
+        )
+        return
 
     rows = area_below_green_up(fragments, harvest_years, args.green_up_age, args.years)
     table = pd.DataFrame(rows)
