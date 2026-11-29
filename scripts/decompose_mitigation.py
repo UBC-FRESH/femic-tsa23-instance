@@ -6,15 +6,18 @@ arbitrary. The defensible control is the run's **own** harvest blocks with the m
 treatments removed, simulated. The difference between that and the full schedule is what the
 treatments bought on the same landscape.
 
-Mitigation treatments are FT, SF and FB; CC is the harvest treatment. Hazard is reported on
-both sides because a clearcut raises it, and mitigation may only be clawing that back rather
-than improving on the untreated baseline.
+Mitigation treatments are FT, SF and FB; CC is the harvest treatment. Hazard is reported
+against the untreated landscape because a clearcut raises it, and mitigation may only be
+clawing that back rather than improving on the untreated baseline.
+
+Harvest is reported as a band: total volume, the CC and FT split (a clearcut and a
+commercial thinning both yield volume in this model), and the area treated by each.
 
 Usage::
 
-    python scripts/decompose_mitigation.py --dataset runtime/ws4/compiled_hfi_v4 \
-        --baseline 21391009376 --run runtime/ws4/decomp_b \
-        --out runtime/ws4/decomposition.csv
+    python scripts/decompose_mitigation.py --dataset runtime/ws4/compiled_hfi_v4 \\
+        --baseline 21391009376 --run runtime/ws4/cost_harvest \\
+        --out runtime/ws4/decomposition_cost.csv
 """
 
 from __future__ import annotations
@@ -57,6 +60,22 @@ def _simulate(
     return accounts, pd.read_csv(out / "product_values.csv")
 
 
+def _volumes(products: pd.DataFrame) -> dict[str, float]:
+    """Return the harvested volume and treated area, split by harvest treatment."""
+
+    def total(account: str) -> float:
+        rows = products[products["account"] == account]
+        return float(rows["value"].sum())
+
+    return {
+        "harvest_m3": total("product.Yield.managed.Total"),
+        "cc_m3": total("product.HarvestedVolume.managed.Total.CC"),
+        "ft_m3": total("product.HarvestedVolume.managed.Total.FT"),
+        "cc_ha": total("product.Treated.managed.CC"),
+        "ft_ha": total("product.Treated.managed.FT"),
+    }
+
+
 def main() -> None:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -83,14 +102,20 @@ def main() -> None:
     full_accounts, products = _simulate(
         args.run / "schedule.csv", args.dataset, args.ws4, args.run / "simulate"
     )
-    base_accounts, _ = _simulate(
+    base_accounts, base_products = _simulate(
         harvest_only, args.dataset, args.ws4, args.run / "simulate_harvest_only"
     )
 
     baseline_hfi = args.baseline
     baseline_hazard = args.baseline_hazard
 
-    def row(name: str, accounts: pd.DataFrame, spend: float, n: int) -> dict[str, object]:
+    def row(
+        name: str,
+        accounts: pd.DataFrame,
+        products: pd.DataFrame,
+        spend: float,
+        n: int,
+    ) -> dict[str, object]:
         hfi = float(accounts.loc[TARGET_OFFSET, "feature.HeadFireIntensity"])
         hazard = float(accounts.loc[TARGET_OFFSET, "feature.FuelHazard"])
         return {
@@ -103,13 +128,26 @@ def main() -> None:
             ),
             "treatments": n,
             "spend": spend,
+            **_volumes(products),
         }
 
     costs = products[products["account"].str.contains("Cost", na=False)]
     table = pd.DataFrame(
         [
-            row("harvest only (same CC blocks)", base_accounts, 0.0, len(harvest)),
-            row("harvest + mitigation", full_accounts, float(costs["value"].sum()), len(schedule)),
+            row(
+                "harvest only (same CC blocks)",
+                base_accounts,
+                base_products,
+                0.0,
+                len(harvest),
+            ),
+            row(
+                "harvest + mitigation",
+                full_accounts,
+                products,
+                float(costs["value"].sum()),
+                len(schedule),
+            ),
         ]
     )
     increment = table.loc[1, "reduction_pct"] - table.loc[0, "reduction_pct"]
@@ -117,7 +155,9 @@ def main() -> None:
     print(table.to_string(index=False, float_format=lambda v: f"{v:,.2f}"))
     print()
     print(
-        f"harvest {products.loc[products['account'] == 'product.Yield.managed.Total', 'value'].sum():,.0f} m3"
+        f"harvest {table.loc[1, 'harvest_m3']:,.0f} m3 "
+        f"(CC {table.loc[1, 'cc_m3']:,.0f} on {table.loc[1, 'cc_ha']:,.0f} ha | "
+        f"FT {table.loc[1, 'ft_m3']:,.0f} on {table.loc[1, 'ft_ha']:,.0f} ha)"
     )
     print(f"mitigation increment {increment:+.4f} pp for ${spend:,.0f}")
     if increment > 0:

@@ -274,6 +274,31 @@ wall-clock limit, with `time_limit_reached` often `false` — meaning the *itera
 binding, not the clock. Those results are feasibility points, not converged optima, and are
 labelled as such in `planning/hfi_objective.md`.
 
+## The concurrent least-cost run (converged)
+
+Objective `config/hfi_cost_with_harvest.yaml` — harvest banded at the published AAC, HFI and
+hazard bounded, spend minimised. Criterion declared before the run: track **spend**,
+`window=5`, `tolerance=1e-2`, 120k iterations and 4-minute chunks; a truncated chunk resets
+the window.
+
+| stage | dir | chunk | spend | note |
+| --- | --- | ---: | ---: | --- |
+| first pass | `runtime/ws4/cost_harvest` | 10 | $51.75M -> $24.89M | cap hit, window range 4.9e-2, **not converged** |
+| continuation | `runtime/ws4/cost_harvest2` | 12 | $24.64M -> $23.25M | window range 6.04e-3, **converged** |
+
+The first pass is reported as not converged and not used as a result; the continuation reused
+the same criterion, window and tolerance from the last schedule of the first pass. No chunk
+was truncated.
+
+Two properties worth remembering about this run. Chunks 10-12 are identical in HFI, hazard
+and treatment count, so convergence was declared on a **plateau** (the search stopped finding
+improving moves), not on fine adjustment — the criterion cannot distinguish the two. And HFI
+*rose* from 21.189e9 at the seed to 21.2499e9 at convergence, because giving reduction back
+is how the search paid for cheaper treatments; it finished 107,011 kW/m-ha under the bound.
+
+Decomposition (within-schedule counterfactual) and the comparison against the unconstrained
+cost pass are in `planning/concurrent_harvest.md`.
+
 ## Reproduce
 
 ```bash

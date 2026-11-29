@@ -1,0 +1,59 @@
+# Least-cost fuel mitigation *inside* a timber supply program at the published AAC.
+#
+# This is the cost pass (lower bracket) version of `hfi_with_harvest.yaml`: the same harvest
+# and fire obligations, with treatment spend minimised rather than left free.
+#
+# Harvest band. The AAC is the harvest *level*, not a minimum, so the volume is bounded on
+# both sides: >= 10,000,000 m3 (the decade's share of the 1,000,000 m3/yr determination of
+# 2013, `23ts13ra.pdf` p.30) and <= 10,100,000 m3. The 1% headroom is a stated numerical
+# device: block-level scheduling cannot land on an exact volume, and a feasible seed already
+# sits at 10,000,364 m3.
+#
+# The ceiling is not cosmetic. CC has **no cost account** in this model (only FuelBreakCost,
+# FuelTreatmentCost and SurfaceFuelCost exist), and a clearcut lowers HFI by resetting stand
+# age. With a floor alone, the cheapest possible way to meet an HFI bound is unlimited extra
+# clearcutting, which is a model artefact rather than BC forestry. The decomposition measured
+# the CC effect at 0.0375 pp of HFI reduction per million m3, so 1% of AAC (100,000 m3) is
+# worth 0.0037 pp: the ceiling makes free CC useless as a mitigation substitute.
+#
+# Weights. Fire bounds and the harvest band carry 1e5 per unit, so they are effectively hard.
+# Each cost account is bounded above at 0 with weight 1, which makes each dollar of spend cost
+# exactly one unit of objective: meet the obligations first, then economise. The ladder is a
+# numerical device, not a measurement, so the achieved fire and harvest values are checked
+# afterwards in `report_targets.csv` rather than assumed.
+targets:
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    minimum: 10000000.0
+    max_weight: 100000.0
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    maximum: 10100000.0
+    max_weight: 100000.0
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21250000000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996237.0
+    max_weight: 100000.0
+  - account: product.FuelTreatmentCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.SurfaceFuelCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0

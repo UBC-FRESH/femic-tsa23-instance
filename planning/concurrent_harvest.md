@@ -1,8 +1,9 @@
 # Fuel mitigation scheduled concurrently with timber supply
 
-Status: first decomposition measured.
-Date: 2026-11-28.
-Configs: `config/harvest_only.yaml`, `config/hfi_with_harvest.yaml`.
+Status: decomposition measured; least-cost version converged.
+Date: 2026-11-29.
+Configs: `config/hfi_with_harvest.yaml` (no cost term), `config/hfi_cost_with_harvest.yaml`
+(least-cost), `config/harvest_only.yaml` (failed control, kept for provenance).
 Script: `scripts/decompose_mitigation.py`.
 
 ## The harvest level is the published AAC
@@ -69,8 +70,114 @@ fuel mitigation scheduled inside it. The mitigation is doing measurable work —
 reduction and a 0.43 pp swing in hazard against the harvest-only landscape — rather than
 riding on an artefact of an empty world.
 
+## The least-cost version (converged)
+
+`config/hfi_cost_with_harvest.yaml`: the same obligations, with the three treatment cost
+accounts minimised at weight 1 and the fire bounds and harvest band at 1e5.
+
+The harvest band needed closing, not just for realism. CC has no cost account and resets
+stand age, so an objective with a harvest *floor* alone can meet an HFI bound by clearcutting
+without limit — the substitution is free. The band is `10,000,000 <= yield <= 10,100,000` m3.
+The 1% headroom is a stated numerical device (block scheduling cannot land on an exact
+volume); it is also small enough to be harmless, because the decomposition prices clearcutting
+at 0.0375 pp of HFI reduction per million m3, so 100,000 m3 is worth 0.0037 pp against a
+0.66 pp target. `tests/test_concurrent_cost_config.py` fails if the ceiling is removed or
+widened.
+
+### Run
+
+Seeded from the feasibility schedule of the previous section (which is feasible for this
+objective at zero penalty, so the cost pass can only reduce spend). Two stages, same
+criterion throughout: track **spend**, `window=5`, `tolerance=1e-2`, truncated chunks reset
+the window.
+
+| stage | dir | chunks | spend | outcome |
+| --- | --- | ---: | ---: | --- |
+| first pass | `runtime/ws4/cost_harvest` | 10 | $51.75M -> $24.89M | not converged, chunk cap hit, still falling |
+| continuation | `runtime/ws4/cost_harvest2` | 12 | $24.64M -> **$23.25M** | CONVERGED, window range 6.04e-3 |
+
+The first pass was not converged and its $24.89M is not quoted as a result. No chunk in either
+stage was truncated by the time limit.
+
+Converged schedule (`runtime/ws4/cost_harvest2/chunk-12`):
+
+| account | value | bound | penalty |
+| --- | ---: | ---: | ---: |
+| `product.Yield.managed.Total` | 10,098,099 | >= 10,000,000 | 0.00 |
+| `product.Yield.managed.Total` | 10,098,099 | <= 10,100,000 | 0.00 |
+| `feature.HeadFireIntensity` | 21,249,892,989 | <= 21,250,000,000 | 0.00 |
+| `feature.FuelHazard` | 996,232 | <= 996,237 | 0.00 |
+| `product.FuelBreakCost` | 23,252,229 | minimised | — |
+| `product.FuelTreatmentCost`, `product.SurfaceFuelCost` | 0 | minimised | — |
+
+12,424 treatments: 12,325 CC and 99 FB. **Every dollar is fuel break; thinning and surface
+fuel are priced out entirely** at this target.
+
+### A converged run can be a plateau
+
+Chunks 10, 11 and 12 are identical in HFI, hazard and treatment count — the window range fell
+below tolerance because the search stopped finding improving moves, not because it was
+adjusting finely. The criterion cannot tell a plateau from an optimum, so this is a
+converged *schedule*, not a proven global optimum. The upward pressure is real though: HFI
+climbed from 21.189e9 at the seed to 21.2499e9, i.e. the search gave reduction back as it
+bought cheaper treatments, and it stopped 107,011 kW/m-ha under the bound.
+
+### Decomposition of the converged schedule
+
+| | HFI | reduction vs untreated | hazard | hazard vs untreated |
+| --- | ---: | ---: | ---: | ---: |
+| untreated landscape | 21,391,009,377 | — | 996,237 | — |
+| same CC blocks, mitigation removed | 21,313,980,541 | 0.36% | 999,177 | **+0.30%** |
+| schedule as built | 21,249,892,989 | 0.66% | 996,232 | -0.0005% |
+
+The 10,098,099 m3 clearcut (44,860 ha) buys **0.3601%** and raises hazard 0.30%; 99 fuel-break
+blocks buy the remaining **0.2996 pp** and take hazard back to the untreated level.
+
+**Mitigation costs $23,252,229, which is $0.78M per 0.01% of mitigation.**
+
+## The comparison: with and without the AAC obligation
+
+The unconstrained cost pass in `planning/hfi_objective.md` reached the same 0.66% target for
+$18.97M, which looks 18% cheaper. It is not, once the free-clearcut substitution is netted
+out: that schedule clearcuts 25,687,670 m3 (2.5x the AAC), and those clearcuts alone produce
+0.3509% of the target. So both schedules buy about 0.30 pp of actual mitigation:
+
+| | total spend | free CC reduction | paid mitigation | $ per 0.01% of mitigation |
+| --- | ---: | ---: | ---: | ---: |
+| unconstrained | $18.97M | 0.3509% | 0.3083 pp | **$0.62M** |
+| harvest at AAC | $23.25M | 0.3601% | 0.2996 pp | **$0.78M** |
+
+So the published-AAC obligation raises the unit price of mitigation by about **1.26x**. The
+mechanism is plausible — a fixed harvest program arguably removes the cheapest-to-treat stands
+from the pool — but it is not proven here, and the two runs differ in seed and search
+history.
+
+Framed as total spend per point of *total* reduction the difference is similar: $0.352M per
+0.01% under the AAC band versus $0.288M unconstrained.
+
+The no-cost concurrent run earlier in this file spent **$329.4M** for 0.94%. The least-cost
+version reaches the 0.66% target for **$23.25M**, so the no-cost figure was **14x** the cost of
+the same job done economically, and reached a target that was not the one asked for.
+
+## Limitations of the least-cost result
+
+- **The solution is all clearcut, because clearcutting is free in this model.** With no CC
+  cost account, the cost pass replaces thinning with clearcutting wherever it can: FT volume
+  in the feasibility run was 1.5M m3 and here it is zero. The treatment mix is therefore an
+  artefact of the missing cost, not a management recommendation.
+- **Block fragmentation has no penalty.** 12,325 CC rows across the decade, mean 819 m3 per
+  block-year, is far below operational block size. Nothing in the objective discourages it.
+- **The band ceiling is used**: 10,098,099 against a 10,100,000 ceiling, worth about
+  0.004 pp. If the AAC is to be met exactly, that headroom should be closed, which needs block
+  aggregation rather than a wider band.
+- Hazard is read at the target year only; the slash pulse peaks earlier.
+- The CC-only counterfactual holds the clearcut blocks fixed and, because FT is zero here, it
+  is 9,544,721 m3 of the 10,098,099 m3 harvest. It is a "same clearcuts, no fuel breaks"
+  landscape, not a full-AAC landscape.
+
 ## Next
 
-- Add a cost term and re-measure, for the least-cost version of the same decomposition.
 - Report the slash-pulse timing (hazard by year) rather than a single year.
-- Then the spatial constraints, which nothing here exercises yet.
+- Then the spatial constraints — `--topology runtime/ws4/topology_tsa23.csv` — since nothing
+  in this file exercises adjacency or patch shape, and the fragmenting solution above is
+  exactly what a spatial constraint would discipline.
