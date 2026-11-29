@@ -201,9 +201,37 @@ therefore 5.5 times the spend. The earlier $23.25M was not cheap mitigation; it 
 *insufficient* mitigation that satisfied one year's bound while letting hazard rise afterwards.
 
 The HFI consequence is worth stating plainly: with hazard bounded every year the optimiser
-buys 3.27% HFI reduction against a 0.66% target, because the hazard rule forces early
-treatment and the HFI target is then over-satisfied for free. The hazard constraint, not the
-HFI target, is what costs the money.
+buys 3.27% HFI reduction against a 0.66% target. The next section tests that directly by
+removing the HFI requirement altogether; the answer is that it changes the spend by 1.0%, which
+is the convergence tolerance, so the hazard rule is what costs the money and the HFI target is
+slack.
+
+## Is the HFI target doing any work?
+
+No. `config/hfi_cost_with_harvest_hfi_baseline.yaml` is identical to the every-year objective
+except that HFI at year 4 is bounded at the **untreated baseline** — no reduction required at
+all. Seeded from the converged schedule, same criterion, converged in 5 chunks (window range
+8.2e-3).
+
+| objective | converged spend | chunks | HFI achieved | reduction |
+| --- | ---: | ---: | ---: | ---: |
+| HFI <= 21.25e9 (0.66% required) | $127,114,771 | 8 | 20,692,544,387 | 3.265% |
+| HFI <= baseline (nothing required) | **$125,824,145** | 5 | 20,685,958,488 | 3.294% |
+
+The difference is **$1,290,626, or 1.0% of spend** — exactly the convergence tolerance the run
+was declared at. The two runs are indistinguishable, and the run that was told to achieve
+nothing on HFI achieved slightly *more* (3.294% against 3.265%) because the search took a
+different path. That is noise, and it is the honest way to read it.
+
+So: **the 0.66% HFI target is slack in the concurrent setting.** Every dollar of the $127M is
+bought by the per-year hazard rule; the HFI reduction is a side effect of the cutting that rule
+forces. Any sentence of the form "0.66% HFI reduction costs $127M" is wrong. The correct
+sentence is "holding hazard at or below the untreated baseline in every year costs $127M, and
+delivers 3.3% HFI reduction as a by-product."
+
+This does not invalidate the response curve in `planning/hfi_objective.md` — those runs had HFI
+as the *only* fire constraint, so it was binding by construction — but it does mean the curve
+prices an HFI-only world, not the concurrent one.
 
 ## The comparison: with and without the AAC obligation
 
