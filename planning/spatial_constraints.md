@@ -1,268 +1,126 @@
-# Spatial feasibility of the least-cost mitigation schedule
+# Spatial constraints in TSA 23: what the documents say, and what I got wrong
 
-Status: a schedule meeting every obligation exists; the penalized search cannot close the rules.
+Status: **the 40 ha / 3-year parameterisation used earlier in this file was wrong and is
+retracted.** The documented rules are re-measured below.
 Date: 2026-11-29.
-Objective: `config/hfi_cost_with_harvest.yaml`.
-Scripts: `scripts/spatial_check.py`, `scripts/spatial_witness.py`, `scripts/hfi_converge.py`.
-Seed: `runtime/ws4/cost_harvest2/chunk-12`, the converged least-cost plan at $23.25M.
 
-## Summary
+## Correction
 
-1. The least-cost plan is not operational: 188 openings over 40 ha, 3,960 ha of excess, 2,218
-   green-up violations at 3 years.
-2. The penalized search reduces that by 32% in 48 minutes and cannot finish, because the
-   spatial evaluator runs **1,854 iterations in 4 minutes against 120,000 without spatial
-   rules** — a 65x slowdown. Every chunk truncated, so no convergence could be declared.
-3. Repairing feasibility by deletion works and costs a third of the harvest (6.46M of 10M m3).
-4. Re-timing alone gives a zero-penalty schedule but breaks the hazard bound, because green-up
-   concentrates fresh slash inside the target year.
-5. **A schedule meeting every obligation now exists**: harvest 10,045,357 m3, HFI
-   21,228,345,172, hazard 995,300, spatial penalty 0.0, for $30,340,760 — 30% above the
-   non-spatial least-cost plan. Verified by the optimiser's own report and by the independent
-   checker. The mechanism is fuel breaks, which reduce HFI without a clearcut's slash.
-6. 170 blocks are individually larger than the 40 ha cap, so the opening rule cannot be
-   satisfied for any schedule that cuts them. That is a granularity fact about the model.
+Two parameters in the earlier work were invented rather than sourced, and both were wrong:
 
-## The rule values are a scenario, not TSA 23 policy
+| what I ran | what the documents say | source |
+| --- | --- | --- |
+| green-up = 3 years between adjacent cuts | green-up is a **3 m height** condition, estimated at **~17 years** (14-20 by landscape unit), enforced as an **area cap of 35% of the multiple-use zone** below green-up | 2001 TSA 23 Analysis Report p.21 and s.5.3 |
+| maximum opening 40 ha | **60 ha** for the 100 Mile House Forest District | FPPR s.64(1)(b), Column 2 |
 
-The 2013 TSA 23 rationale (`23ts13ra.pdf`) was extracted and searched for
-`green-up|green up|opening size|maximum opening|cutblock size|adjacen` across all 48 pages: four
-passing mentions of adjacency, no determination. The 40 ha and 3-year values are **scenario
-settings**. Every result here is "under this setting".
+The 3-year interval was wrong in kind, not just in magnitude: BC does not require three years
+between adjacent cuts, it requires the *regenerating stand to reach 3 metres* before the
+adjacent area is harvested, and the TSR approximated the timber-supply effect of that with an
+area cap. A per-pair interval is a different, much stricter constraint.
 
-## Which edges count as one opening
+Everything in this file that reports a "$30.3M compliant schedule", a hazard conflict, or an
+infeasible opening rule was measured under the invented parameters. Those numbers are
+superseded and must not be quoted.
 
-`runtime/ws4/topology_tsa23.csv` holds 410,823 undirected pairs listed once: 241,190 touching
-(distance 0) and 169,633 proximal within 100 m. The optimizer's `_graph()` loads **every** edge
-as adjacency, so running the opening rule on the raw file would treat blocks up to 100 m apart
-as one opening. The constraints therefore run against `runtime/ws4/topology_tsa23_touching.csv`
-(241,190 edges); proximal edges belong to spread-connectivity work.
+## The documented rules
 
-339 of 102,128 dataset blocks (0.3%) appear in no edge and are unconstrained by construction.
+**Green-up.** 2001 TSA 23 Analysis Report, p.21:
 
-## An independent verifier
+> Cutblock adjacency and green-up — in the 100 Mile House TSA, approval of harvesting
+> activities is contingent on previously harvested stands reaching a desired condition, or
+> green-up (three metres in height for multiple use areas), before adjacent stands may be
+> harvested. ... These guidelines were modelled by limiting the area within the multiple use
+> zones that does not meet green-up conditions to a maximum of 35%.
 
-`scripts/spatial_check.py` recomputes both rules from the written schedule and topology with
-its own union-find, so the optimizer's penalty is never the only witness. A test pins a
-hand-computed case — one 60 ha opening against a 40 ha cap plus two 3-year shortfalls gives 26
-— and asserts `ws4.patch.constraints.spatial_penalty` returns the same 26.
+Same report, s.5.3:
 
-## The baseline: the least-cost plan is not operational
+> no more than 35% of the timber harvesting land base within each landscape unit (LU) could be
+> less than 3 metres in height ... in the Bridge Creek LU, stands are greened-up on average by
+> age 14 years, whereas in the Hendrix Lake LU stands are not greened-up until age 20 years ...
+> achieving a green-up height of 3 metres requires approximately 17 years on average (varies
+> from 14 to 20 years depending on the LU) in the 100 Mile House TSA.
 
-| offset | openings | disturbed_ha | largest_ha | median_ha | openings > 40 ha | excess_ha |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | 510 | 2,971.55 | 105.56 | 2.06 | 15 | 454.27 |
-| 3 | 510 | 3,176.49 | 142.13 | 2.02 | 15 | 380.94 |
-| 5 | 1,554 | 11,317.01 | 183.16 | 4.25 | 20 | 586.77 |
-| 9 | 1,688 | 11,692.17 | 120.94 | 3.87 | 28 | 642.03 |
+The multiple-use zone is 56% of the timber harvesting land base (same section). Scenic areas
+carry a stricter 10% cap on young stands below green-up (p.21).
 
-**188 openings over 40 ha, 3,959.9 ha of excess; 2,218 green-up violations, 4,197 years of
-shortfall; penalty 8,156.9** (excess hectares + shortfall years).
+**The MPB exemption.** 2006 AAC Rationale:
 
-## The penalized search makes progress it cannot finish
+> For the general IRM zone, a 3-metre green-up was modelled except for MPB impacted stands
+> projected to be 50 percent or greater dead by volume where the green-up constraint was not in
+> effect.
 
-Phase A: `runtime/ws4/spatial_a`, tracking the unweighted penalty, converging only at zero
-across a 3-chunk window, weight 1e5, 4-minute chunks.
+That matters for this TSA: the 2013 rationale reports that 90% of the harvest volume came from
+stands with 70% or more pine, and the 2006 determination turned green-up off for stands at
+least 50% dead by volume. For most of the salvage-era harvest, the constraint was not in effect.
 
-| chunk | violation records | penalty (verifier) | HFI | spend |
-| ---: | ---: | ---: | ---: | ---: |
-| seed | 2,406 | 8,156.9 | 21,249,892,989 | $23.25M |
-| 6 | 1,654 | — | 21,158,160,320 | — |
-| 12 | 1,458 | 5,560.3 | 21,155,471,500 | $58.44M |
+**Opening size.** FPPR s.64(1):
 
-Twelve chunks, ~22,000 iterations, 48 minutes: penalty down 32%, green-up violations 2,218 to
-1,289, decelerating, nothing converged.
+> (a) 40 hectares, for the areas described in the Forest Regions and Districts Regulation that
+> are listed in Column 1, and (b) 60 hectares, for the areas described in ... Column 2
 
-**Why it was stopped.** Telemetry from the same 4-minute chunk:
+The Column 2 list includes "Southern Interior Forest Region — 100 Mile House Forest District".
+The 100 Mile House Sustainable Resource Management Plan also contemplates blocks larger than
+the 60 ha default in places, so 60 ha is a default, not an absolute.
 
-| run | iterations executed |
-| --- | ---: |
-| without spatial rules (`cost_harvest2/chunk-12`) | 120,000 |
-| with 40 ha + 3-year green-up (`spatial_a/chunk-9`) | **1,854** |
+## What this changes: green-up does not bind
 
-Each move recomputes the connected components of every affected year over 241,190 edges, which
-is **65x** the cost of the plain objective. A chunk that ends on its clock did not run its
-requested iterations, so the harness resets the window instead of declaring convergence from a
-truncated search. Running to the cap would have put a "converged" label on a violated schedule.
+Measured on the converged least-cost plan (`runtime/ws4/cost_harvest2/chunk-12`, harvest
+10,098,099 m3, HFI 21.2499e9, hazard 996,232) with `scripts/greenup_area_check.py`, which
+computes the area below the green-up age by year from the block ages and the schedule:
 
-The spend column is **not** a least-cost result: the spatial penalty dominated the objective, so
-the search bought compliance with money, $23.25M to $58.44M.
+| green-up age | peak share of THLB below green-up | as a share of the multiple-use zone (56% of THLB) | 35% cap |
+| ---: | ---: | ---: | :---: |
+| 14 yr (Bridge Creek) | 8.80% | 15.7% | within |
+| 17 yr (average) | 12.02% | 21.5% | within |
+| 20 yr (Hendrix Lake) | 14.17% | 25.3% | within |
 
-## Repair by deletion is easy and useless
+The unharvested landscape already sits at 11.63% of THLB below green-up age 17 at year 0
+(8.52% at age 14, 13.89% at age 20), so harvesting at AAC adds **+0.39 points** to the
+at-risk share at age 17, and +0.28 points at both age 14 and age 20. **Under the documented rule, the least-cost plan is compliant with roughly
+13 points of headroom, and green-up is not the binding constraint on fuel mitigation.**
 
-`runtime/ws4/spatial_repair`, `--constraint-strategy repair`, seeded from the same plan. Repair
-removes every block in a violating opening or green-up pair until nothing violates. Verified
-independently: **penalty 0**. What survived:
+So the earlier conclusion — that spatial rules make mitigation expensive or infeasible — is an
+artefact of the 3-year interval I invented. It does not survive.
 
-| account | value | required | met |
-| --- | ---: | ---: | :---: |
-| harvest | 6,458,242 m3 | >= 10,000,000 | **no**, 65% of AAC |
-| HFI | 21,282,278,439 | <= 21,250,000,000 | **no** |
-| hazard | 997,950 | <= 996,237 | **no** |
-| spend | $13,490,304 | minimised | — |
+## What still binds: opening size, and only through block granularity
 
-3,675 of 12,424 blocks were deleted. Feasibility by deletion is not a plan.
-
-## A compliant witness exists, and green-up is not the blocker
-
-Deletion is the wrong repair; **re-timing** is the right one. A green-up violation is a pair of
-touching blocks disturbed too close together, so satisfying the rule is a graph-colouring
-problem: colour the touching-block graph and map colour `c` to year `c x interval`. With a
-10-year horizon and a 3-year interval that is years 0, 3, 6 and 9, so four colours suffice when
-the graph is 4-colourable.
-
-`scripts/spatial_witness.py` re-times the least-cost plan and changes nothing else:
+At the documented 60 ha cap, on the same schedule:
 
 ```
-blocks 12,254 | touching edges among them 3,945
-colours used 4 of 4 | cohort sizes [(0, 3065), (1, 3110), (2, 3038), (3, 3041)]
-dropped oversized blocks 170 of 170
-blocks disturbed by year 4: 6,175
+openings over 60.0 ha: 62 | excess 1,712.9 ha
 ```
 
-and the independent checker returns **penalty 0.0** — no green-up violation, no opening over
-40 ha. A spatially compliant schedule carrying the same harvest exists. The search's failure is
-throughput, not the rules.
+and 54 of the 12,424 scheduled blocks are individually larger than 60 ha (4,708 ha). No
+schedule can cut a 190 ha block as a single opening under a 60 ha cap, so the residual is a
+statement about the model's spatial unit, not about the harvest plan: either those WS4 blocks
+are aggregates of several cutblocks, or they must be split before the rule can be applied.
+At the wrong 40 ha cap the same measure is 188 openings and 3,960 ha of excess.
 
-Openings are settled for free: touching blocks are never in the same year, so every opening is
-a single block.
+Unlike green-up, this one is not resolved by better parameters; it needs sub-block geometry.
 
-### What compliance costs: the hazard bound
+## Limitations of the corrected check
 
-Simulated, measured at offset 3 (the target year):
+- **No zone mapping.** CCLUP zoning (multiple-use, scenic, outside) is not in the dataset, so
+  the share is computed on the whole timber harvesting land base and then expressed against the
+  multiple-use zone using the TSR's 56% figure. A landscape-unit-level check, which is how the
+  TSR applied it, is not possible without the LU and zone overlays.
+- **No mortality attribute.** The MPB exemption cannot be applied, so no stand is exempted,
+  which makes the check conservative — the true at-risk share is lower.
+- **Age is the model's age.** Green-up age is a height proxy; the model has no height, only
+  age, so 14/17/20 years stand in for 3 m.
 
-| schedule | HFI | reduction | hazard | vs bound | harvest | spend |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| least-cost seed (violates the rules) | 21,249,892,989 | 0.66% | 996,232 | 0.00% | 10,098,099 | $23.25M |
-| witness, balanced cohorts | 20,899,336,188 | **2.30%** | 1,015,966 | **+1.98%** | 9,503,649 | $9.24M |
-| witness, front-loaded (greedy colouring) | 20,467,134,776 | **4.32%** | 1,034,682 | **+3.86%** | 9,320,370 | $9.24M |
+## What survives from the earlier work
 
-Green-up forces the harvest into cohorts, and a 3-year interval puts the second cohort in year
-3 — fresh slash inside the year-4 measurement. The rule buys HFI reduction far beyond the 0.66%
-target and breaks the hazard bound instead. Both witnesses also fall short of the 10M m3 floor
-(by 5-7%), because re-timing to earlier years cuts younger stands, and the 170 dropped blocks
-carry volume.
+The tooling is sound and is kept, because the constraints themselves are real even where my
+parameters were not: `scripts/spatial_check.py` (independent verifier, cross-checked against
+`ws4.patch.constraints.spatial_penalty`), `scripts/spatial_witness.py` and
+`scripts/spatial_repair_schedule.py` (constructive feasibility), and the measured fact that the
+optimiser's spatial evaluator runs **1,854 iterations per 4 minutes against 120,000 without
+spatial rules** — a 65x slowdown that is a property of the tool, not of the parameter values.
 
-The balanced cohort sizes matter: my first witness filled colour 0 greedily with 9,056 blocks,
-which front-loaded the harvest and overstated the hazard cost. The balanced run is the honest
-number, and the difference between the two rows is the size of that artefact.
+## Next
 
-### The hazard bound is only enforced at the target year
-
-| offset | 0 | 1 | 2 | 3 | 4 | 5 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| seed hazard | 1,015,398 | 1,008,031 | 1,001,709 | **996,232** | 997,951 | 1,001,640 |
-| witness hazard | 1,025,440 | 1,017,919 | 1,011,430 | **1,015,966** | 1,010,627 | 1,006,994 |
-| bound | 996,237 | 996,237 | 996,237 | 996,237 | 996,237 | 996,237 |
-
-The seed itself breaches the bound in years 0-2, because the objective constrains hazard at
-year 4 only. So "hazard is at the bound" is a statement about one year, not about the schedule,
-and the slash pulse is worse than the headline number in either case. This is a defect in the
-objective that the slash-pulse-by-year work would fix.
-
-## The one genuinely infeasible part: block size
-
-170 scheduled blocks are individually larger than 40 ha (largest 189.7 ha; 10,265 ha, 12.8% of
-the cut area). A single block cannot be split by re-timing, so keeping them leaves exactly 170
-opening violations and 3,465.2 ha of excess — the checker's only remaining complaint. Dropping
-them gives penalty 0.
-
-Under a 40 ha cap, no schedule that cuts a 190 ha block can comply. Either those blocks are not
-single cutblocks in reality, or the cap has to apply to units smaller than a WS4 block. Either
-way the model's spatial granularity, not the search, is the binding limitation here.
-
-## Making it work: one schedule that meets every obligation
-
-The witnesses above each miss one obligation. The repair that closes all four separates the
-problem into what the target year can see and what it cannot:
-
-* blocks the least-cost plan disturbed by year 3 stay early, re-timed into years 0 and 3 by a
-  two-colouring of their own subgraph (so touching blocks are three years apart);
-* every other block is two-coloured into years 6 and 9, because any early/late pair is then at
-  least three years apart whatever the colours;
-* blocks that would force a third early cohort (odd cycles) and blocks larger than the opening
-  cap are dropped and reported;
-* volume lost with the oversized blocks is replaced by unscheduled blocks at year 9, where
-  they cannot touch the target-year state;
-* the HFI gap is closed with **fuel breaks in year 3**, not more clearcutting, because a fuel
-  break lowers HFI without leaving a clearcut's slash.
-
-That last point is the mechanism that resolves the HFI/hazard conflict. Hazard at the target
-year tracks how much area was recently cut; HFI tracks fuel structure. Clearcutting more to
-close HFI raises hazard; fuel breaks close HFI and lower hazard, at a price.
-
-`scripts/spatial_repair_schedule.py` builds it in one command:
-
-```
-python scripts/spatial_repair_schedule.py \
-    --schedule runtime/ws4/cost_harvest2/chunk-12/schedule.csv \
-    --topology runtime/ws4/topology_tsa23_touching.csv \
-    --fragments runtime/ws4/compiled_hfi_v4/fragments.parquet \
-    --early-through 3 --early-years 3,0 \
-    --late-volume-ha 8600 --fb-blocks 120 --fb-year 3 \
-    --out runtime/ws4/witness_final.csv
-```
-
-```
-added 220 blocks (8,629 ha) at year 9 for volume
-added 120 fuel-break blocks at year 3
-blocks kept 12,384 of 12,764
-dropped oversized 170 | dropped to break odd cycles 210
-early cohort blocks 2,012 (8,266 ha) at years (0, 3)
-late cohort blocks 10,032 at years (6, 9)
-```
-
-Verified two ways, on the schedule the optimiser itself read (`runtime/ws4/verify_final`, the
-schedule unchanged by the optimiser, `constraint_feasible: true`, 0 violation records):
-
-| obligation | value | bound | penalty |
-| --- | ---: | ---: | ---: |
-| harvest | 10,045,357 m3 | >= 10,000,000 | 0.00 |
-| harvest | 10,045,357 m3 | <= 10,100,000 | 0.00 |
-| HFI | 21,228,345,172 | <= 21,250,000,000 | 0.00 |
-| hazard | 995,300 | <= 996,237 | 0.00 |
-| spatial penalty (checker) | 0.0 | 0.0 | — |
-| spend | $30,340,760 | minimised | — |
-
-HFI is 0.760% below the untreated landscape, hazard is 0.094% below its bound, and not one
-touching pair is closer than three years or one opening wider than 40 ha.
-
-So the joint problem is feasible. What it costs is money: **$30.3M**, about 30% above the
-$23.25M least-cost plan that ignores the rules, and the difference is fuel breaks bought to
-meet HFI without spending the hazard headroom.
-
-Three honest limitations. The construction is a witness, not an optimum: nothing here shows
-$30.3M is the cheapest compliant schedule, only that a compliant one exists at that price.
-Two hundred and ten blocks were dropped to break odd cycles and 170 because they exceed the
-40 ha cap, so the block set is not the same one the least-cost plan used. And the year
-assignment (3,0 rather than 0,3) was chosen because it measured better on HFI, not derived.
-
-## What this establishes, and what it does not
-
-Established: the least-cost plan violates a 40 ha / 3-year scenario badly; re-timing alone
-reaches zero penalty but pushes hazard above its bound while over-achieving HFI; the penalized
-search is limited to ~1,854 iterations per 4 minutes by the spatial evaluator; 170 blocks
-exceed the opening cap outright; and a compliant schedule meeting the harvest floor, the HFI target and the hazard
-bound simultaneously exists, verified by the optimiser's own report at zero penalty and by the
-independent checker at zero violations.
-
-Not established: that $30.3M is the least cost of such a schedule. The witness is a
-construction, and finding the cheapest compliant plan needs an optimiser that can move inside
-the feasible set, which the 65x evaluator slowdown currently prevents.
-
-## Reproduce
-
-```bash
-python scripts/spatial_check.py \
-    --schedule runtime/ws4/cost_harvest2/chunk-12/schedule.csv \
-    --topology runtime/ws4/topology_tsa23_touching.csv \
-    --fragments runtime/ws4/compiled_hfi_v4/fragments.parquet \
-    --max-opening-ha 40 --min-green-up-years 3
-
-python scripts/spatial_witness.py \
-    --schedule runtime/ws4/cost_harvest2/chunk-12/schedule.csv \
-    --topology runtime/ws4/topology_tsa23_touching.csv \
-    --fragments runtime/ws4/compiled_hfi_v4/fragments.parquet \
-    --max-opening-ha 40 --min-green-up-years 3 --balance --drop-oversized \
-    --out runtime/ws4/witness_bal_schedule.csv
-```
+- Obtain the CCLUP zone and landscape-unit overlays to check the 35% cap where the TSR checked
+  it, and a mortality attribute to apply the MPB exemption.
+- Treat opening size as a geometry problem on sub-block units, not as a block-level cap.
+- Do not carry any 40 ha / 3-year result forward.
