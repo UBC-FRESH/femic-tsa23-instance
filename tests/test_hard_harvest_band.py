@@ -34,11 +34,18 @@ def targets(path: Path) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize("config", CONFIGS, ids=lambda p: p.name)
 def test_harvest_band_is_hard(config: Path) -> None:
-    """Both harvest bounds must carry the same weight as the fire bounds."""
+    """Both sides must be hard, and the floor needs ``min_weight`` to be hard at all.
+
+    WS4 prices a floor violation with ``min_weight`` and a ceiling violation with
+    ``max_weight``; both default to 1.0. Setting only ``max_weight`` leaves the floor soft, which
+    is how the AAC came to be traded for dollars.
+    """
     band = [t for t in targets(config) if t["account"] == YIELD]
     assert len(band) == 2, "expected a floor and a ceiling"
-    for target in band:
-        assert target["max_weight"] >= 1e5, "harvest traded against dollars"
+    floor = next(t for t in band if t.get("minimum") is not None)
+    ceiling = next(t for t in band if t.get("maximum") is not None)
+    assert floor["min_weight"] >= 1e5, "floor traded against dollars"
+    assert ceiling["max_weight"] >= 1e5, "ceiling traded against dollars"
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=lambda p: p.name)
