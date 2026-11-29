@@ -159,6 +159,32 @@ Verified independently with `scripts/hazard_by_year.py`: no regression in nine o
 the tenth over by 0.109 units (1.1e-7 relative), which is below any precision the model can
 claim but is reported rather than rounded away.
 
+### The decomposition, year by year
+
+`scripts/decompose_by_year.py` repeats the within-schedule counterfactual in every year, because
+a single target year is the framing that hid the hazard regression in the first place. Each
+year is compared with the untreated baseline **in that year**.
+
+| year | harvest-only hazard vs base | mitigation clawback | full vs base | harvest-only HFI reduction | full HFI reduction |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | +0.708% | 0.704% | -0.002% | 0.841% | 1.660% |
+| 2 | +1.156% | 1.143% | -0.000% | 1.312% | 2.628% |
+| 3 | +1.363% | 1.345% | -0.000% | 1.492% | 3.043% |
+| 4 | +1.492% | 1.470% | -0.000% | 1.577% | 3.265% |
+| 5 | +1.535% | 1.512% | -0.000% | 1.678% | 3.396% |
+| 6 | +1.560% | 1.537% | -0.000% | 1.817% | 3.543% |
+| 7 | +1.527% | 1.553% | -0.050% | 1.928% | 3.660% |
+| 8 | +1.513% | 1.566% | -0.077% | 2.082% | 3.813% |
+| 9 | +1.523% | 1.581% | -0.082% | 2.257% | 3.993% |
+| 10 | +1.605% | 1.580% | +0.000% | 2.519% | 4.267% |
+
+Three things this shows that the year-4 table did not. The harvest's hazard penalty **grows**
+from +0.7% to +1.6% as the cut area accumulates, so the mitigation's job grows with it. The
+mitigation tracks that growth year for year and holds the plan within 0.08% of the baseline in
+every year. And the harvest's HFI benefit also grows (0.8% to 2.5%), which is why the plan ends
+up far past the 0.66% target: the two fire accounts respond to the same cuts with opposite
+signs, and the hazard rule is what determines how much cutting and treatment is done.
+
 ### What changes, and what does not
 
 | | year-4 bound only | every-year bound |
