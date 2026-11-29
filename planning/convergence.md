@@ -314,6 +314,21 @@ the first pass's last schedule. Final state: harvest 10,000,212 m3, HFI 20,692,5
 at or below baseline in years 1-9 and 0.109 units above it in year 10 (penalty 10,917),
 spend $127,114,771.
 
+## The hard-floor runs (converged)
+
+After discovering that WS4 prices a floor with ``min_weight`` and a ceiling with ``max_weight``
+(default 1.0 each), the harvest band was made hard on both sides and both every-year objectives
+were re-run from the previous converged schedules.
+
+| run | chunks | spend | window range | harvest | penalties |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `runtime/ws4/cost_all_years_minw` | 5 | $124,969,268 | 5.7e-3 | 10,000,112 | 0.00 |
+| `runtime/ws4/cost_hfi_baseline_minw` | 5 | $124,078,860 | 5.6e-3 | 10,000,006 | 0.00 |
+
+Both converged with no truncated chunk. `hazard_by_year.py` reports no regression in any of the
+ten years for the every-year run. The HFI-slack result survives: removing the HFI requirement
+changes the spend by 0.71%, inside the convergence tolerance.
+
 ## Reproduce
 
 ```bash
