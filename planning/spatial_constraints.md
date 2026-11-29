@@ -112,67 +112,46 @@ Unlike green-up, this one is not resolved by better parameters; it needs sub-blo
 
 ## Landscape attributes: LU, CCLUP zone, scenic, MDW, pine composition
 
-**What "block" means here, because it was ambiguous in an earlier draft of this file.** A block
-is the *model's* spatial unit: one polygon in the Patchworks fragments shapefile, one row per
-`BLOCK`, 102,128 of them for 988,816 ha. It is not a forest inventory polygon and it is not a
-legal cutblock. The compiled WS4 dataset splits each block into two track rows
-(`blocks.parquet`: 168,405 rows for 102,128 blocks), so "block" in the simulator and "block" in
-the shapefile are the same object; the fragments table is the finer split.
+**What "block" means here.** A block is the model's spatial unit: one polygon in the
+Patchworks fragments shapefile, one row per `BLOCK`, 102,128 of them for 988,816 ha. It is not
+a legal cutblock. The compiled WS4 dataset splits each block into two track rows
+(`blocks.parquet`: 168,405 rows for 102,128 blocks), so the simulator's block and the
+shapefile's block are the same object.
 
-A VRI polygon is the *inventory's* unit, with its own identifiers (`FEATURE_ID`,
-`POLYGON_ID`) and its own boundaries. The two coverage sets do not align, so a block can
-straddle several VRI polygons, and 35.8% of blocks (27.7% of the area) have no VRI polygon over
-them at all — measured by area intersection, not by centroid, and unchanged by the choice
-(34.2% by centroid). Those blocks get no mortality value and are treated as not exempt, which
-makes the cap check stricter rather than looser.
-
-Because blocks straddle inventory polygons, the VRI attributes are joined by **area-weighted
-intersection**: each block's pine share and dead share is the overlap-area-weighted mean over
-the VRI polygons it covers, not the value at its centroid. Centroid lookup had been used in the
-previous commit and is wrong for exactly this reason.
-
-
-`scripts/build_landscape_attributes.py` joins the authoritative layers to every block:
-`WHSE_LAND_USE_PLANNING.RMP_LANDSCAPE_UNIT_SVW` for landscape units, the non-legal planning
-layer's "CCLUP Zones and Subunits - updated 2003" objective for zone and subunit, the legal
-plan's "Scenic Areas" objective, `WHSE_WILDLIFE_MANAGEMENT.WCP_UNGULATE_WINTER_RANGE_SP` for
-mule deer winter range, and the local VRI species composition for pine share.
+**A block is made of VRI.** `build_fragments_geodataframe` in FEMIC reads a VRI checkpoint and
+emits one fragment per retained polygon, so each fragment is a **subset of one VRI polygon**
+and the join to the inventory is by containment, not by centroid or by an area overlay. That
+was tested rather than assumed:
 
 ```
-blocks 102,128 | 988,816 ha
-landscape units 35 | unmatched 0
-cclup zones 21 | subzones 15
-scenic 12.7% of blocks | mule deer WR 10.9%
-multiple-use (no scenic, no MDW) 79.4% of blocks, 73.3% of area
-pine share mean 0.272 | >=70% pine 19,539 blocks
+checkpoint8 area 988,816 ha | fragments area 988,816 ha
+fragments 102,128 | sjoin rows 102,128 | inside exactly one checkpoint polygon 102,128
+AU agreement between fragment and matched polygon: 1.0
 ```
 
-**The multiple-use zone is defined the way the 2001 analysis defines it** (Table A-2): "areas
-in the timber harvesting land base not in any other zone", with the CCLUP resource management
-zones recorded as "for reporting purposes only", so they do not exclude land. Reconstructed
-from scenic and mule-deer layers it is **73.3% of the area against the TSR's 56.4%**. The gap
-is not explained away: community watersheds, selection-harvesting and pulpwood-agreement zones
-are not in the layers fetched, and the scenic and MDW boundaries have changed since 2001. The
-reconstruction is therefore a *superset* of the TSR's multiple-use zone, which makes the cap
-check below conservative.
+So VRI coverage of the blocks is **100% by construction**, as the data model requires.
 
-**Mortality is measured, not proxied.** The VRI R layer carried by
-`WHSE_FOREST_VEGETATION.VEG_COMP_LYR_R1_POLY` publishes dead volume per hectare alongside live
-volume, so the attribute the 2006 exemption actually names — "50 percent or greater dead by
-volume" — can be computed directly:
+An earlier draft of this file reported "35.8% of blocks have no VRI polygon". That was my own
+error twice over: I queried a different VRI vintage through a WFS that silently capped responses
+at 10,000 features per tile (`totalFeatures` 22,108 vs 10,000 returned, and worse elsewhere),
+then interpreted the missing features as missing coverage. It was not coverage. It was my
+truncated download.
+
+**Mortality is measured from the same checkpoint the fragments came from.** The checkpoint
+carries VRI's dead and live volume fields, so
 
 ```
 dead_share = DEAD_STAND_VOLUME_175 / (DEAD_STAND_VOLUME_175 + LIVE_STAND_VOLUME_175)
 ```
 
-147,908 VRI polygons were pulled for the TSA envelope with only the fields needed and joined by
-area-weighted intersection. Result: mean dead share 0.083, **3,161 blocks at or above 50%
-dead**, on a 64.2% block match (68.0% of the area). The remaining blocks carry no mortality
-value and are treated as not exempt.
+is computed on the very polygon each block is built from, which is the variable the 2006
+exemption names ("50 percent or greater dead by volume"). Result: mean dead share 0.081,
+**4,550 blocks at or above 50% dead**, mean pine share 0.272 with 19,408 blocks at or above 70%
+pine. No block is unmatched, so no stand is silently treated as not exempt.
 
-This replaces the pine-share proxy used in the previous commit, and the proxy was badly wrong:
-of 19,286 blocks with ≥70% pine, only **506** are actually ≥50% dead by volume; the rest were
-exempted on pine alone, and a smaller set is dead without being pine-leading.
+Landscape-unit, CCLUP-zone, scenic and MDW flags are joined at the block **centroid**, which is
+adequate for layers whose polygons are much larger than a block but is an approximation and is
+recorded as one.
 
 ## The cap check, per landscape unit
 
