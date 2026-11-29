@@ -239,13 +239,10 @@ assignment (3,0 rather than 0,3) was chosen because it measured better on HFI, n
 
 ## What this establishes, and what it does not
 
-Established: the least-cost plan violates a 40 ha / 3-year scenario badly; a compliant schedule
-exists for the same block set by re-timing, verified at zero penalty by an independent checker;
-compliance pushes hazard above the bound at the target year while over-achieving HFI; the
-penalized search is limited to ~1,854 iterations per 4 minutes by the spatial evaluator; and 170
-blocks exceed the opening cap outright.
-
-Established: a compliant schedule meeting the harvest floor, the HFI target and the hazard
+Established: the least-cost plan violates a 40 ha / 3-year scenario badly; re-timing alone
+reaches zero penalty but pushes hazard above its bound while over-achieving HFI; the penalized
+search is limited to ~1,854 iterations per 4 minutes by the spatial evaluator; 170 blocks
+exceed the opening cap outright; and a compliant schedule meeting the harvest floor, the HFI target and the hazard
 bound simultaneously exists, verified by the optimiser's own report at zero penalty and by the
 independent checker at zero violations.
 
