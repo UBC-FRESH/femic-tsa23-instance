@@ -11,6 +11,11 @@ Config: `config/hfi_objective.yaml`. Dataset: `runtime/ws4/compiled_hfi_v3`.
 > restated price, with hazard bounded in every year, is in `planning/concurrent_harvest.md`
 > ("Restating the price with hazard bounded in every year"). Read the per-year figures there
 > before quoting any cost from this file.
+>
+> The curve itself remains a curve of an **HFI-only** world: in these runs HFI was the only fire
+> constraint, so it was binding by construction. In the concurrent setting, with hazard bounded
+> every year, the HFI target is **slack** — removing it altogether changes the converged spend
+> by 1.0%, inside the convergence tolerance.
 
 ## What was run
 
