@@ -94,7 +94,7 @@ def marginal(points: pd.DataFrame) -> pd.DataFrame:
         spend_change = points.loc[index, "spend"] - points.loc[index - 1, "spend"]
         headroom_change = points.loc[index, "headroom"] - points.loc[index - 1, "headroom"]
         per_point = spend_change / (headroom_change * 1000) if headroom_change else float("nan")
-        deltas.append(round(per_point, 0))
+        deltas.append(round(per_point, 2))
     points["marginal_per_0.1pct"] = [float("nan")] + deltas
     return points
 

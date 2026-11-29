@@ -22,8 +22,9 @@ def test_marginal_cost_per_tenth_of_a_point() -> None:
     points = pd.DataFrame({"headroom": [0.0, 0.01, 0.02], "spend": [100.0, 90.0, 85.0]})
     out = marginal(points)
     assert out.loc[0, "marginal_per_0.1pct"] != out.loc[0, "marginal_per_0.1pct"]  # NaN
-    assert out.loc[1, "marginal_per_0.1pct"] == -1000.0
-    assert out.loc[2, "marginal_per_0.1pct"] == -500.0
+    # -10 over one point is 10 tenths, so -1.0 per tenth; -5 over one point is -0.5.
+    assert out.loc[1, "marginal_per_0.1pct"] == -1.0
+    assert out.loc[2, "marginal_per_0.1pct"] == -0.5
 
 
 def test_points_are_sorted_before_differencing() -> None:
@@ -31,4 +32,4 @@ def test_points_are_sorted_before_differencing() -> None:
     points = pd.DataFrame({"headroom": [0.02, 0.0, 0.01], "spend": [85.0, 100.0, 90.0]})
     out = marginal(points)
     assert list(out["headroom"]) == [0.0, 0.01, 0.02]
-    assert out.loc[2, "marginal_per_0.1pct"] == -500.0
+    assert out.loc[2, "marginal_per_0.1pct"] == -0.5
