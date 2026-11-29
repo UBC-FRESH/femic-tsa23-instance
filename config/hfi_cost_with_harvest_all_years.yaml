@@ -1,0 +1,92 @@
+# Least-cost mitigation with the hazard no-regression rule applied in EVERY year.
+#
+# The previous objective constrained hazard at year 4 only, and 996,237 is the untreated
+# baseline hazard at that year. The baseline is not flat: it falls from 1,015,743 in year 1 to
+# 988,816 by year 10 as the existing stands age. Constraining one year therefore hid a real
+# regression: the converged least-cost plan sits 0.6-3.0% ABOVE the untreated landscape from
+# year 5 onward.
+#
+# So each year carries its own bound, equal to the untreated baseline hazard in that year,
+# which is the honest reading of "no worse than no management". The maxima below are read
+# directly from runtime/ws4/hfi_v3_baseline/account_values.csv.
+targets:
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    minimum: 10000000.0
+    max_weight: 100000.0
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    maximum: 10100000.0
+    max_weight: 100000.0
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21250000000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 1
+    period_width: 1
+    maximum: 1015743.3
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 2
+    period_width: 1
+    maximum: 1008222.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 3
+    period_width: 1
+    maximum: 1001732.8
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 996236.9
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 5
+    period_width: 1
+    maximum: 992333.7
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 6
+    period_width: 1
+    maximum: 990136.9
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 7
+    period_width: 1
+    maximum: 989193.5
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 8
+    period_width: 1
+    maximum: 988848.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 9
+    period_width: 1
+    maximum: 988825.5
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 10
+    period_width: 1
+    maximum: 988816.3
+    max_weight: 100000.0
+  - account: product.FuelTreatmentCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.SurfaceFuelCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
