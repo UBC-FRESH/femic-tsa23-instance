@@ -4,6 +4,14 @@ Status: first optimizer run done; the objective as posed has a perverse incentiv
 Date: 2026-11-28.
 Config: `config/hfi_objective.yaml`. Dataset: `runtime/ws4/compiled_hfi_v3`.
 
+> **Cost figures in this file use a single-year hazard bound.** Every objective here bounds
+> `feature.FuelHazard` at year 4 only, at 996,237 — the untreated baseline hazard *in that
+> year*. The baseline falls to 988,816 by year 10, so plans can sit on the year-4 bound and
+> still exceed no management later; the converged least-cost plan does, by up to 3.5%. The
+> restated price, with hazard bounded in every year, is in `planning/concurrent_harvest.md`
+> ("Restating the price with hazard bounded in every year"). Read the per-year figures there
+> before quoting any cost from this file.
+
 ## What was run
 
 ```

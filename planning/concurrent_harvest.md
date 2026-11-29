@@ -135,6 +135,50 @@ blocks buy the remaining **0.2996 pp** and take hazard back to the untreated lev
 
 **Mitigation costs $23,252,229, which is $0.78M per 0.01% of mitigation.**
 
+## Restating the price with hazard bounded in every year
+
+The least-cost figures above were produced under an objective that bounded hazard **at year 4
+only**, and 996,237 is the untreated baseline hazard *in that year*. The baseline is not flat:
+it falls from 1,015,743 in year 1 to 988,816 by year 10 as existing stands age. So the plan was
+checked on the one year where it was designed to sit on the bound, and it regressed by up to
+3.5% above no management in years 5-10.
+
+`config/hfi_cost_with_harvest_all_years.yaml` gives every year its own bound, read from the
+untreated baseline. Re-run to convergence (`runtime/ws4/cost_all_years2`, 8 chunks, window range
+9.8e-3 against a 1e-2 tolerance, no truncated chunk):
+
+| obligation | value | bound | penalty |
+| --- | ---: | ---: | ---: |
+| harvest | 10,000,212 m3 | 10,000,000-10,100,000 | 0.00 |
+| HFI, year 4 | 20,692,544,387 | <= 21,250,000,000 | 0.00 |
+| hazard, years 1-9 | at or below baseline | per-year baseline | 0.00 |
+| hazard, year 10 | 988,816.4 | 988,816.3 | 10,917 (0.109 units) |
+| spend | **$127,114,771** | minimised | — |
+
+Verified independently with `scripts/hazard_by_year.py`: no regression in nine of ten years,
+the tenth over by 0.109 units (1.1e-7 relative), which is below any precision the model can
+claim but is reported rather than rounded away.
+
+### What changes, and what does not
+
+| | year-4 bound only | every-year bound |
+| --- | ---: | ---: |
+| spend | $23,252,229 | **$127,114,771** |
+| mitigation increment | 0.2996 pp | **1.6884 pp** |
+| cost per 0.01% of mitigation | $776,255 | **$752,871** |
+| HFI at year 4 | 0.66% | 3.27% |
+| hazard years 5-10 | up to +3.5% above baseline | at or below baseline |
+
+The **unit cost of mitigation barely moves** ($0.78M vs $0.75M per 0.01%). What changes is how
+much mitigation the honest constraint demands: about **5.6 times** as much treatment, and
+therefore 5.5 times the spend. The earlier $23.25M was not cheap mitigation; it was
+*insufficient* mitigation that satisfied one year's bound while letting hazard rise afterwards.
+
+The HFI consequence is worth stating plainly: with hazard bounded every year the optimiser
+buys 3.27% HFI reduction against a 0.66% target, because the hazard rule forces early
+treatment and the HFI target is then over-satisfied for free. The hazard constraint, not the
+HFI target, is what costs the money.
+
 ## The comparison: with and without the AAC obligation
 
 The unconstrained cost pass in `planning/hfi_objective.md` reached the same 0.66% target for

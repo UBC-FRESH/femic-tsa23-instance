@@ -299,6 +299,21 @@ is how the search paid for cheaper treatments; it finished 107,011 kW/m-ha under
 Decomposition (within-schedule counterfactual) and the comparison against the unconstrained
 cost pass are in `planning/concurrent_harvest.md`.
 
+## The every-year hazard run (converged)
+
+Objective `config/hfi_cost_with_harvest_all_years.yaml`: harvest banded at the AAC, HFI at year
+4, hazard bounded in **each** year at that year's untreated baseline, spend minimised.
+
+| stage | dir | chunks | spend | note |
+| --- | --- | ---: | ---: | --- |
+| first pass | `runtime/ws4/cost_all_years` | 12 | $147.2M -> $130.3M | cap hit, window range 2.5e-2, **not converged** |
+| continuation | `runtime/ws4/cost_all_years2` | 8 | $129.7M -> **$127.1M** | window range 9.8e-3, **converged** |
+
+No chunk was truncated. The continuation reused the same criterion, window and tolerance from
+the first pass's last schedule. Final state: harvest 10,000,212 m3, HFI 20,692,544,387, hazard
+at or below baseline in years 1-9 and 0.109 units above it in year 10 (penalty 10,917),
+spend $127,114,771.
+
 ## Reproduce
 
 ```bash
