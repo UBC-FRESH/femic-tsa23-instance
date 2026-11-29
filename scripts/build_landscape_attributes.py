@@ -142,15 +142,12 @@ def main() -> None:
     parser.add_argument("--cclup-zones", type=Path, required=True)
     parser.add_argument("--plan-polygons", type=Path, required=True)
     parser.add_argument("--mule-deer", type=Path, default=None)
-    parser.add_argument("--vri", type=Path, nargs="+", required=True)
     parser.add_argument(
-        "--vri-damage",
+        "--vri-checkpoint",
         type=Path,
-        nargs="*",
-        default=None,
-        help="VRI R1 GeoJSON tiles carrying the dead-volume fields "
-        "(WHSE_FOREST_VEGETATION.VEG_COMP_LYR_R1_POLY). Dead share is "
-        "dead/(dead+live) volume at 17.5 cm+, which is the variable the 2006 exemption names.",
+        required=True,
+        help="The FEMIC VRI checkpoint the fragments were built from. Fragments are subsets of "
+        "these polygons, so the join is by containment and is 1:1 by construction.",
     )
     parser.add_argument("--scenic-objective", default="Scenic Areas")
     parser.add_argument("--out", type=Path, required=True)
@@ -196,10 +193,27 @@ def main() -> None:
         else set()
     )
 
-    vri = pd.concat([load_vri(path) for path in args.vri]).to_crs(frame.crs)
-    envelope = frame.geometry.union_all().envelope.buffer(1000)
-    vri = vri[vri.geometry.intersects(envelope)]
-    pine_join = area_weighted(frame, pine_fraction(vri), ["pine_pct"])
+    checkpoint = pd.read_feather(args.vri_checkpoint)
+    dead = pd.to_numeric(checkpoint["DEAD_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
+    live = pd.to_numeric(checkpoint["LIVE_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
+    checkpoint["dead_share"] = (dead / (dead + live).replace(0, np.nan)).fillna(0.0).astype(float)
+    pine = pd.Series(0.0, index=checkpoint.index)
+    total_pct = pd.Series(0.0, index=checkpoint.index)
+    for index in range(1, 7):
+        pct = pd.to_numeric(checkpoint[f"SPECIES_PCT_{index}"], errors="coerce").fillna(0.0)
+        code = checkpoint[f"SPECIES_CD_{index}"].astype(str).str.strip()
+        total_pct += pct
+        pine += pct.where(code.isin(PINE_SPECIES), 0.0)
+    checkpoint["pine_pct"] = (pine / total_pct.replace(0, np.nan)).fillna(0.0)
+    inventory = gpd.GeoDataFrame(
+        checkpoint[["FEATURE_ID", "dead_share", "pine_pct"]],
+        geometry=[shapely.wkb.loads(value) for value in checkpoint["geometry"]],
+        crs="EPSG:3005",
+    ).to_crs(frame.crs)
+    vri_join = gpd.sjoin(
+        frame[["block_id", "geometry"]], inventory, how="left", predicate="within"
+    ).drop_duplicates("block_id")
+    matched = int(vri_join["FEATURE_ID"].notna().sum())
 
     out = pd.DataFrame(
         {
@@ -213,21 +227,14 @@ def main() -> None:
             "cclup_subzone": zone_join.set_index("block_id")["cclup_subzone"]
             .reindex(joined["block_id"])
             .to_numpy(),
-            "pine_pct": pine_join["pine_pct"].reindex(joined["block_id"]).to_numpy(),
+            "pine_pct": vri_join.set_index("block_id")["pine_pct"]
+            .reindex(joined["block_id"])
+            .to_numpy(),
+            "dead_share": vri_join.set_index("block_id")["dead_share"]
+            .reindex(joined["block_id"])
+            .to_numpy(),
         }
     )
-    if args.vri_damage:
-        tiles = pd.concat([gpd.read_file(path) for path in args.vri_damage], ignore_index=True)
-        tiles = gpd.GeoDataFrame(tiles, geometry="geometry", crs="EPSG:4326").to_crs(frame.crs)
-        tiles = tiles.drop_duplicates(subset=["FEATURE_ID", "POLYGON_ID"])
-        dead = pd.to_numeric(tiles["DEAD_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
-        live = pd.to_numeric(tiles["LIVE_STAND_VOLUME_175"], errors="coerce").fillna(0.0)
-        tiles["dead_share"] = (dead / (dead + live).replace(0, np.nan)).fillna(0.0).astype(float)
-        dead_join = area_weighted(frame, tiles, ["dead_share"])
-        out["dead_share"] = dead_join["dead_share"].reindex(out["block_id"]).to_numpy()
-    else:
-        out["dead_share"] = pd.NA
-
     out["scenic"] = out["block_id"].isin(scenic_ids)
     out["mule_deer_winter_range"] = out["block_id"].isin(mdw_ids)
     # Table A-2: the multiple-use zone is THLB not in any other *constraint* zone. CCLUP
@@ -237,8 +244,7 @@ def main() -> None:
     # Where the VRI damage fields are supplied this uses measured dead volume; otherwise it
     # falls back to the pine share the rationale uses to describe that population, and the
     # fallback is labelled in the output column name.
-    if args.vri_damage:
-        out["mpb_exempt_mortality"] = out["dead_share"].fillna(0.0) >= 0.50
+    out["mpb_exempt_mortality"] = out["dead_share"].fillna(0.0) >= 0.50
     out["mpb_exempt_pine"] = out["pine_pct"] >= 0.70
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -260,12 +266,10 @@ def main() -> None:
     print(
         f"pine share mean {out['pine_pct'].mean():.3f} | >=70% pine {int(out['mpb_exempt_pine'].sum()):,} blocks"
     )
-    if args.vri_damage:
-        matched = out["dead_share"].notna().mean()
-        print(
-            f"dead share mean {out['dead_share'].mean():.3f} | VRI match {matched:.1%} of blocks"
-            f" | >=50% dead {int(out['mpb_exempt_mortality'].sum()):,} blocks"
-        )
+    print(
+        f"dead share mean {out['dead_share'].mean():.3f} | VRI match {matched:,} of {len(out):,} "
+        f"blocks | >=50% dead {int(out['mpb_exempt_mortality'].sum()):,} blocks"
+    )
     print(f"wrote {args.out}")
 
 
