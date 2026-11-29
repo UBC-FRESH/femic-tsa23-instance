@@ -235,6 +235,17 @@ def main() -> None:
             .to_numpy(),
         }
     )
+    # Share of each landscape unit's area that the model actually represents. A unit whose
+    # blocks cover a small fraction of it cannot support a per-LU share test; the builder
+    # carries the number so downstream checks can exclude those units instead of reporting
+    # a share of a sliver.
+    lu_area = (
+        lus.assign(lu_ha=lus.geometry.area / 10_000.0).groupby("LANDSCAPE_UNIT_NAME")["lu_ha"].sum()
+    )
+    model_area = out.groupby("landscape_unit")["area_ha"].sum()
+    coverage = (model_area / lu_area).reindex(out["landscape_unit"]).to_numpy()
+    out["lu_coverage"] = coverage
+
     out["scenic"] = out["block_id"].isin(scenic_ids)
     out["mule_deer_winter_range"] = out["block_id"].isin(mdw_ids)
     # Table A-2: the multiple-use zone is THLB not in any other *constraint* zone. CCLUP

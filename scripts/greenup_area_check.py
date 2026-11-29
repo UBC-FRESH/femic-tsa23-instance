@@ -137,6 +137,13 @@ def main() -> None:
     parser.add_argument("--zone-column", default="multiple_use")
     parser.add_argument("--exempt-column", default="mpb_exempt")
     parser.add_argument("--group-column", default="landscape_unit")
+    parser.add_argument(
+        "--min-coverage",
+        type=float,
+        default=0.0,
+        help="Drop groups whose model coverage (attribute column lu_coverage) is below this. "
+        "A landscape unit the model covers 2%% of cannot support a share test.",
+    )
     args = parser.parse_args()
 
     fragments = pd.read_parquet(args.fragments)
@@ -154,6 +161,13 @@ def main() -> None:
             exempt = None
         else:
             exempt = args.exempt_column
+        if args.min_coverage > 0 and "lu_coverage" in attributes.columns:
+            coverage = attributes.groupby(args.group_column)["lu_coverage"].max()
+            keep = coverage[coverage >= args.min_coverage].index
+            dropped = len(coverage) - len(keep)
+            attributes = attributes[attributes[args.group_column].isin(keep)]
+            print(f"excluded {dropped} groups below {args.min_coverage:.0%} model coverage")
+
         rows = zone_area_below(
             fragments,
             harvest_years,
