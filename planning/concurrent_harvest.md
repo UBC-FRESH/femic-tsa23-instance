@@ -242,13 +242,13 @@ is simulated, not read from the optimiser's report; the treatment mix is the sch
 | 0% | **$124,078,860** | — | 1.000 | 2,784 | 9,800 |
 | +0.5% | $96,617,281 | **-$5.49M** | 1.000 | 2,155 | 10,224 |
 | +1% | $69,869,303 | **-$5.35M** | 1.01 | 1,503 | 10,782 |
-| +2% | $15,452,831 (ceiling) | **-$5.44M** | 1.02 | 178 | 11,897 |
+| +2% | $13,954,994 (ceiling) | **-$5.59M** | 1.02 | 178 | 11,897 |
 | +4% | **$0** | -$0.77M | 1.03 | 0 | 13,209 |
 
 Three things fall out.
 
-**The price is linear at about $5.4M per 0.1 point — $54M per percentage point — across the
-first two points.** Three independent intervals give -5.49, -5.35 and -5.44 million per 0.1
+**The price is linear at about $5.5M per 0.1 point — $55M per percentage point — across the
+first two points.** Three independent intervals give -5.49, -5.35 and -5.59 million per 0.1
 point, which is as close to a straight line as a stochastic search will produce.
 
 **The constraint goes slack before 4%.** At +4% the least-cost plan buys **no mitigation at
@@ -262,8 +262,9 @@ blocks fall 2,784 -> 2,155 -> 1,503 -> 178 -> 0 as headroom widens, and CC block
 and only the hazard account punishes it. That is the mechanism the whole result rests on, and it
 is a straight statement about the model's accounts, not a forestry recommendation.
 
-Caveats carried: the +2% point had not converged at the 12-chunk cap in two successive stages
-(window range 4.8e-2, spend still drifting down) and is reported as a **ceiling**; the +4% point
+Caveats carried: the +2% point had not converged after **three** successive 12-chunk stages
+(spend 17.9M -> 15.5M -> 13.95M, final window range 2.2e-2) and is reported as a **ceiling** —
+its true value is at or below $13.95M, which if anything steepens the 1-2% interval; the +4% point
 needed the all-zero-plateau fix to the convergence rule before it could be declared converged;
 and the achieved hazard ratios show the optimiser using less headroom than allowed, so the
 ladder measures the cost of *permitting* a relaxation, not of using all of it.
