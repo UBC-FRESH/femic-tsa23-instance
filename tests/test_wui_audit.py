@@ -15,7 +15,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from wui_audit import contribution
+from wui_audit import against_baseline, contribution
 
 
 def accounts(spend: float, hfi: float, hazard: float) -> pd.DataFrame:
@@ -43,3 +43,24 @@ def test_removing_nothing_contributes_nothing() -> None:
     full = accounts(100.0, 1000.0, 500.0)
     result = contribution(full, full.copy(), year=3)
     assert result == {"spend": 0.0, "hfi_contribution": 0.0, "hazard_contribution": 0.0}
+
+
+def test_baseline_reduction_is_not_the_marginal_contribution() -> None:
+    """Absolute reduction against untreated, not the difference from a schedule minus the group."""
+    baseline = pd.DataFrame(
+        {
+            "account": ["feature.HeadFireIntensity", "feature.FuelHazard"] * 2,
+            "offset": [3, 3, 4, 4],
+            "value": [1000.0, 500.0, 900.0, 400.0],
+        }
+    )
+    group_only = pd.DataFrame(
+        {
+            "account": ["feature.HeadFireIntensity", "feature.FuelHazard"] * 2,
+            "offset": [3, 3, 4, 4],
+            "value": [900.0, 505.0, 800.0, 390.0],
+        }
+    )
+    result = against_baseline(group_only, baseline, year=3)
+    assert result["hfi_reduction_vs_baseline"] == 100.0
+    assert result["hazard_reduction_vs_baseline"] == -5.0
