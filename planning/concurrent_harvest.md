@@ -242,7 +242,7 @@ is simulated, not read from the optimiser's report; the treatment mix is the sch
 | 0% | **$124,078,860** | — | 1.000 | 2,784 | 9,800 |
 | +0.5% | $96,617,281 | **-$5.49M** | 1.000 | 2,155 | 10,224 |
 | +1% | $69,869,303 | **-$5.35M** | 1.01 | 1,503 | 10,782 |
-| +2% | $13,954,994 (ceiling) | **-$5.59M** | 1.02 | 178 | 11,897 |
+| +2% | $12,946,312 (ceiling) | **-$5.69M** | 1.01 | 178 | 11,897 |
 | +4% | **$0** | -$0.77M | 1.03 | 0 | 13,209 |
 
 Three things fall out.
@@ -262,9 +262,12 @@ blocks fall 2,784 -> 2,155 -> 1,503 -> 178 -> 0 as headroom widens, and CC block
 and only the hazard account punishes it. That is the mechanism the whole result rests on, and it
 is a straight statement about the model's accounts, not a forestry recommendation.
 
-Caveats carried: the +2% point had not converged after **three** successive 12-chunk stages
-(spend 17.9M -> 15.5M -> 13.95M, final window range 2.2e-2) and is reported as a **ceiling** —
-its true value is at or below $13.95M, which if anything steepens the 1-2% interval; the +4% point
+Caveats carried: the +2% point did **not** converge after four successive 12-chunk stages
+(spend 17.9M -> 15.5M -> 13.95M -> 12.95M, still falling about 0.7% per chunk, final window
+range 2.8e-2). It is reported as a **ceiling**, and the reason is mechanical rather than
+mysterious: at that point the optimiser has used a hazard ratio of 1.0126 of the 1.02 it was
+allowed, so it can still shed mitigation and keeps doing so slowly. Its true value is at or
+below $12.95M, which steepens the 1-2% interval; the +4% point
 needed the all-zero-plateau fix to the convergence rule before it could be declared converged;
 and the achieved hazard ratios show the optimiser using less headroom than allowed, so the
 ladder measures the cost of *permitting* a relaxation, not of using all of it.
