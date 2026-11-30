@@ -41,6 +41,11 @@ TRACKED = "feature.HeadFireIntensity"
 
 def _relative_range(values: list[float]) -> float:
     """Return (max - min) / mean for the window, or infinity when undefined."""
+    if max(values) == min(values):
+        # A perfect plateau, including the all-zero case: a schedule that needs no mitigation
+        # spends nothing in every chunk, and dividing by a zero mean used to report an
+        # infinite range so that point could never converge.
+        return 0.0
     mean = sum(values) / len(values)
     if mean == 0:
         return float("inf")
