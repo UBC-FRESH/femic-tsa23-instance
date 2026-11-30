@@ -84,7 +84,11 @@ lower, warmer and often younger. `scripts/wui_matched_test.py` controls for that
 one inside a WUI buffer and one outside — then applying the same treatment (fuel break at year
 0) to both sides and measuring against the untreated landscape.
 
-20,465 matched pairs; the sample is split into five folds and each fold simulated separately.
+20,465 matched pairs across **493 strata (AU × age decade) and 43 distinct AUs** — species/site
+classes from IDF-FDI through SBS-PLI, not one fuel type. The sample is split into five folds and
+each fold simulated separately. Coverage by AU is recorded in
+`runtime/ws4/wui_matched_strata.csv`; the largest contributors are AU 2303000 (2,419 pairs), AU
+2301000 (1,856) and AU 2302000 (1,683).
 
 | fold | inside HFI/ha | outside HFI/ha | difference | inside hazard/ha | outside hazard/ha | difference |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
