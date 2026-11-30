@@ -230,6 +230,44 @@ untreated baseline in every year costs $125M and delivers 3.3% HFI reduction" is
 The response curve in `planning/hfi_objective.md` is unaffected as a curve of an HFI-only
 world, where HFI was the only fire constraint and therefore binding by construction.
 
+## The price of hazard protection: a response curve
+
+The hazard rule is the binding constraint, so its price is the trade-off the thesis needs. Each
+point below allows hazard to exceed the untreated baseline by a fixed percentage in every year,
+with the harvest band hard, HFI at baseline (slack), and the same convergence criterion. Spend
+is simulated, not read from the optimiser's report; the treatment mix is the scheduled blocks.
+
+| allowed headroom | spend | marginal per 0.1 point | achieved max hazard ratio | FB blocks | CC blocks |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0% | **$124,078,860** | — | 1.000 | 2,784 | 9,800 |
+| +0.5% | $96,617,281 | **-$5.49M** | 1.000 | 2,155 | 10,224 |
+| +1% | $69,869,303 | **-$5.35M** | 1.01 | 1,503 | 10,782 |
+| +2% | $15,452,831 (ceiling) | **-$5.44M** | 1.02 | 178 | 11,897 |
+| +4% | **$0** | -$0.77M | 1.03 | 0 | 13,209 |
+
+Three things fall out.
+
+**The price is linear at about $5.4M per 0.1 point — $54M per percentage point — across the
+first two points.** Three independent intervals give -5.49, -5.35 and -5.44 million per 0.1
+point, which is as close to a straight line as a stochastic search will produce.
+
+**The constraint goes slack before 4%.** At +4% the least-cost plan buys **no mitigation at
+all** — 13,209 clearcuts, zero fuel breaks — and still only reaches a hazard ratio of 1.03
+against an allowed 1.04. The last two percentage points of headroom are worth only $0.77M per
+0.1 point because there is nothing left to buy.
+
+**The mitigation is almost entirely fuel breaks, and it trades off against clearcutting.** FB
+blocks fall 2,784 -> 2,155 -> 1,503 -> 178 -> 0 as headroom widens, and CC blocks rise 9,800 ->
+13,209. With no hazard rule the model clearcuts more, because a clearcut is free in this model
+and only the hazard account punishes it. That is the mechanism the whole result rests on, and it
+is a straight statement about the model's accounts, not a forestry recommendation.
+
+Caveats carried: the +2% point had not converged at the 12-chunk cap in two successive stages
+(window range 4.8e-2, spend still drifting down) and is reported as a **ceiling**; the +4% point
+needed the all-zero-plateau fix to the convergence rule before it could be declared converged;
+and the achieved hazard ratios show the optimiser using less headroom than allowed, so the
+ladder measures the cost of *permitting* a relaxation, not of using all of it.
+
 ## The comparison: with and without the AAC obligation
 
 The unconstrained cost pass in `planning/hfi_objective.md` reached the same 0.66% target for
