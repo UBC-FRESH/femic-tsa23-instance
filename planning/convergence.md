@@ -352,7 +352,7 @@ Spend-tracking runs, window 5, tolerance 1e-2, no truncated chunk.
 | 0% | `cost_hfi_baseline_minw` | 5 | $124,078,860 | converged, 5.6e-3 |
 | +0.5% | `headroom_0p005` (12) then `_b` (5) | 17 | $96,617,281 | converged, 5.7e-3 |
 | +1% | `headroom_0p01` (12) then `_b` (5) | 17 | $69,869,303 | converged, 9.2e-3 |
-| +2% | `headroom_0p02` (12), `_b` (12), `_c` (12) | 36 | $13,954,994 | **ceiling**, 2.2e-2, still falling |
+| +2% | `headroom_0p02` (12), `_b` (12), `_c` (12), `_d` (12) | 48 | $12,946,312 | **ceiling**, 2.8e-2, still falling ~0.7%/chunk |
 | +4% | `headroom_0p04` | 12 | $0 | converged after the all-zero-plateau fix |
 
 The +4% point could not converge before the fix: with zero spend in every chunk the relative
