@@ -1,0 +1,69 @@
+# Where the mitigation money goes: WUI audit
+
+Status: measured. The plan is proportional to area, not oriented to values at risk.
+Date: 2026-11-30.
+Script: `scripts/wui_audit.py`. Output: `runtime/ws4/wui_audit.csv`.
+
+## The question
+
+The objective reduces *average* hazard across the timber harvesting land base. Nothing in it
+knows where people are, so a plan that protects communities and a plan that protects empty
+ground would score identically. This measures which one the converged schedule is.
+
+## Method
+
+WUI is the provincial human-interface buffer
+(`WHSE_LAND_AND_NATURAL_RESOURCE.PROT_WUI_HMN_INTRFCE_BUFFR_SP`, 125 polygons in the TSA
+envelope), joined at the block centroid.
+
+Spend and effect are separated **exactly**, not allocated by rate. The converged schedule is
+simulated three times — as built, with the WUI treatments deleted, and with the non-WUI
+treatments deleted — and the differences are each group's contribution, because treatment costs
+are additive and the accounts are linear in the treatments applied.
+
+## Result
+
+Schedule: `runtime/ws4/cost_all_years_minw/chunk-5`, the converged every-year hazard plan at
+$124,969,268 and 80,091 treated hectares.
+
+| group | treated ha | spend | $/ha | HFI reduction/ha | hazard reduction/ha | share of spend | share of treated ha |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| inside WUI buffer | 19,870.9 | $26,684,508 | 1,343 | 319,591 | 2.03 | **21.4%** | **24.8%** |
+| outside WUI buffer | 60,219.6 | $98,284,760 | 1,632 | 455,774 | 2.55 | 78.6% | 75.2% |
+
+WUI share of the block land base: **23.4%** (231,217 of 988,816 ha).
+
+## What it shows
+
+**The plan is proportional to area, not targeted at people.** The WUI holds 23.4% of the land
+base and receives 24.8% of the treated area and 21.4% of the spend — within a couple of points
+of its land share in both directions. A plan that prioritised communities would show a large
+positive ratio; a plan that avoided them would show a large negative one. This shows neither.
+
+**Treatments inside the interface are cheaper and less effective per hectare.** Spend per treated
+hectare is $1,343 inside against $1,632 outside, while HFI reduction per hectare is 30% lower
+(319,591 against 455,774) and hazard reduction per hectare is 20% lower (2.03 against 2.55). So
+the money that does reach the interface buys less per hectare, not more.
+
+**The consequence for the thesis is direct.** "Spatially explicit" currently means the model
+carries block geometry and adjacency, not that it optimises for values at risk. The $125M result
+is the cost of holding *average* hazard at its untreated baseline; it is not the cost of
+protecting communities, and the two would differ.
+
+## Caveats
+
+- The comparison is not like-for-like stands. Blocks in the interface are lower, warmer, and
+  often younger than the general landscape, which plausibly explains the lower per-hectare
+  effectiveness and is not evidence that treating the interface is a worse *choice*.
+- Centroid join, and the WUI buffer covers a large share of the land base (23.4%), so "inside"
+  is not a narrow target.
+- Spend is attributed by deleting treatment groups and differencing, which is exact but assumes
+  no interaction between the two groups' effects — the accounts are linear in treatments, so
+  that holds.
+
+## Next
+
+A WUI-weighted optimisation would need WUI as a stratum in the compiled dataset (so hazard can
+be targeted inside the buffer), which is a recompile, not a target edit. This audit is the
+evidence that such a recompile is worth doing: the current objective is indifferent to where the
+hazard sits.
