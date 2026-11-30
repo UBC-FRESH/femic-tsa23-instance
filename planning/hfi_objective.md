@@ -16,6 +16,12 @@ Config: `config/hfi_objective.yaml`. Dataset: `runtime/ws4/compiled_hfi_v3`.
 > constraint, so it was binding by construction. In the concurrent setting, with hazard bounded
 > every year, the HFI target is **slack** — removing it altogether changes the converged spend
 > by 1.0%, inside the convergence tolerance.
+>
+> **This curve is no longer the headline trade-off.** The binding constraint is the per-year
+> hazard rule, and its price curve — linear at about $5.4M per 0.1 point up to 2% of allowed
+> headroom, then slack — is in `planning/concurrent_harvest.md`, "The price of hazard
+> protection: a response curve". Quote that curve, not this one, for the cost of fire
+> protection.
 
 ## What was run
 
