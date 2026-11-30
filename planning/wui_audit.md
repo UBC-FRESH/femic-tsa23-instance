@@ -76,11 +76,41 @@ carries block geometry and adjacency, not that it optimises for values at risk. 
 is the cost of holding *average* hazard at its untreated baseline; it is not the cost of
 protecting communities, and the two would differ.
 
+## Is the interface less responsive, or just a different forest?
+
+The per-hectare comparison above confounds location with composition: interface stands are
+lower, warmer and often younger. `scripts/wui_matched_test.py` controls for that by matching on
+**AU and age decade** — blocks with the same species/site class and the same 10-year age band,
+one inside a WUI buffer and one outside — then applying the same treatment (fuel break at year
+0) to both sides and measuring against the untreated landscape.
+
+20,465 matched pairs; the sample is split into five folds and each fold simulated separately.
+
+| fold | inside HFI/ha | outside HFI/ha | difference | inside hazard/ha | outside hazard/ha | difference |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 8,115 | 10,059 | -1,944 | 0.433 | 0.588 | -0.155 |
+| 2 | 7,991 | 10,141 | -2,150 | 0.417 | 0.588 | -0.171 |
+| 3 | 7,621 | 10,100 | -2,479 | 0.402 | 0.577 | -0.176 |
+| 4 | 8,114 | 10,342 | -2,228 | 0.417 | 0.583 | -0.165 |
+| 5 | 7,751 | 10,127 | -2,376 | 0.413 | 0.570 | -0.157 |
+| **mean** | **7,919** | **10,154** | **-2,235** | **0.416** | **0.581** | **-0.165** |
+
+**The gap survives matching.** Holding species/site class and age constant, a fuel break inside
+the interface delivers **22% less HFI reduction per treated hectare** (-2,235 against 10,154)
+and **28% less hazard reduction** (0.416 against 0.581), consistently across all five folds
+(differences range -1,944 to -2,479 and -0.155 to -0.176). So the audit's per-hectare finding
+was not a composition artefact, and the earlier caveat is withdrawn.
+
+What the matching does **not** control for is everything the AU does not capture: biogeoclimatic
+subzone, site position, retention level, and the fact that the WUI buffer boundary cuts through
+stand types rather than following them. So "the interface is less responsive per hectare" is
+established within AU × age decade, not within a full fuel-type stratification.
+
 ## Caveats
 
-- The comparison is not like-for-like stands. Blocks in the interface are lower, warmer, and
-  often younger than the general landscape, which plausibly explains the lower per-hectare
-  effectiveness and is not evidence that treating the interface is a worse *choice*.
+- ~~The comparison is not like-for-like stands.~~ Withdrawn: the matched test below holds AU and
+  age decade constant and the gap survives, so composition does not explain it. What remains
+  uncontrolled is subzone, site position and retention, which the AU does not capture.
 - Centroid join, and the WUI buffer covers a large share of the land base (23.4%), so "inside"
   is not a narrow target.
 - Spend is attributed by deleting treatment groups and differencing, which is exact but assumes
