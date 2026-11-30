@@ -105,8 +105,18 @@ def main() -> None:
     )
 
     inside, outside, strata = match(frame, args.min_per_stratum)
-    print(f"matched {len(inside)} pairs across {len(strata)} strata")
-    print(strata.head(10).to_string(index=False))
+    aus = strata["au"].nunique()
+    print(
+        f"matched {len(inside)} pairs across {len(strata)} strata "
+        f"and {aus} distinct AUs (species/site classes)"
+    )
+    print(
+        strata.groupby("au")
+        .agg(strata=("pairs", "size"), pairs=("pairs", "sum"))
+        .sort_values("pairs", ascending=False)
+        .head(8)
+        .to_string()
+    )
 
     work = Path(tempfile.mkdtemp(prefix="wui_matched_"))
 
