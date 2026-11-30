@@ -21,6 +21,10 @@ simulated three times — as built, with the WUI treatments deleted, and with th
 treatments deleted — and the differences are each group's contribution, because treatment costs
 are additive and the accounts are linear in the treatments applied.
 
+The baseline for each group is therefore **the same schedule with that group removed**, not the
+untreated landscape. That isolates the group's own contribution, which is what "where does the
+money go" needs, but it is not the same quantity as the reduction against no management at all.
+
 ## Result
 
 Schedule: `runtime/ws4/cost_all_years_minw/chunk-5`, the converged every-year hazard plan at
