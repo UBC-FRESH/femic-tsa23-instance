@@ -34,9 +34,13 @@ DEFAULT_WS4 = Path("/srv/shared-data/gep/iversen-jamie-msc-thesis/ws4/.venv/bin/
 TREATMENTS = {
     "CC": (80, 160, "FBP - clearcut"),
     "FB": (80, 160, "FB - fuel break"),
-    "FT": (35, 55, "FT - thinning (age 30-60 only)"),
-    "SF": (1, 9, "SF - surface fuel (age 0-10 only)"),
+    "FT": (35, 55, "FT - thinning (age 30-60)"),
 }
+# SF has no chain from an untreated stand: its sources are ``baseline_ftXX`` and
+# ``cc_pl_ftXX`` only, so it is a **post-thinning** treatment and must be tested on a thinned
+# stand. Applying it to a baseline block is silently ignored, which is what an earlier version
+# of this test mistook for an inert treatment.
+SF_AGE = (35, 55)
 
 
 def pick(fragments: pd.DataFrame, low: int, high: int, count: int, seed: int) -> pd.DataFrame:
@@ -132,6 +136,51 @@ def main() -> None:
                 ),
             }
         )
+
+    # Surface fuel only exists as a follow-up to thinning, so it is tested on the thinned
+    # sample against the thinning alone rather than against untreated.
+    sample = pick(grouped, *SF_AGE, count=args.count, seed=args.seed)
+    area = float(sample["area_ha"].sum())
+    ft_rows = [(int(b), "FT", 0) for b in sample["block_id"]]
+    chain = work / "schedules" / "ft_sf.csv"
+    pd.DataFrame(
+        ft_rows + [(int(b), "SF", 1) for b in sample["block_id"]],
+        columns=["block_id", "treatment", "offset"],
+    ).to_csv(chain, index=False)
+    accounts = simulate(args.ws4, args.dataset, chain, work / "sim_ft_sf")
+    products = pd.read_csv(work / "sim_ft_sf" / "product_values.csv")
+    costs = products[products["account"].str.contains("Cost", na=False)]["value"].sum()
+    treated = products[products["account"].str.startswith("product.Treated.managed.")][
+        "value"
+    ].sum()
+    year = min(3, args.years - 1)
+    d_hfi = float(accounts.loc[year, "feature.HeadFireIntensity"]) - float(
+        base.loc[year, "feature.HeadFireIntensity"]
+    )
+    d_haz = float(accounts.loc[year, "feature.FuelHazard"]) - float(
+        base.loc[year, "feature.FuelHazard"]
+    )
+    sf_treated = products[
+        (products["account"].str.startswith("product.Treated.managed."))
+        & (~products["account"].str.endswith("FT"))
+    ]["value"].sum()
+    rows.append(
+        {
+            "treatment": "FT+SF",
+            "treated_ha": round(float(treated), 1),
+            "description": "FT then SF at +1 yr (SF is post-thinning only)",
+            "blocks": len(sample),
+            "sampled_ha": round(area, 1),
+            "cost": round(float(costs), 0),
+            "cost_per_ha": round(float(costs) / treated, 1) if treated else None,
+            "d_hfi_year4_per_ha": round(d_hfi / treated, 1) if treated else None,
+            "d_hazard_year4_per_ha": round(d_haz / treated, 2) if treated else None,
+            "d_hfi_pct_year4": round(
+                100 * d_hfi / float(base.loc[year, "feature.HeadFireIntensity"]), 4
+            ),
+            "sf_treated_ha": round(float(sf_treated), 1),
+        }
+    )
 
     table = pd.DataFrame(rows)
     print(table.to_string(index=False))

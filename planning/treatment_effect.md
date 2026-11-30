@@ -1,6 +1,6 @@
 # What each treatment actually does
 
-Status: measured. One treatment is inert, one is dominated by an order of magnitude.
+Status: measured. SF works only after thinning, and the thinned package is dominated.
 Date: 2026-11-30.
 Script: `scripts/treatment_effect_test.py`. Output: `runtime/ws4/treatment_effect.csv`.
 
@@ -31,36 +31,42 @@ at year 4 against an untreated simulation of the same landscape.
 
 ## Result
 
+Effects are per **treated** hectare, against the same blocks untreated.
+
 | treatment | treated ha | cost | $/treated ha | HFI change /ha | hazard change /ha | HFI per dollar |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | CC (clearcut) | 1,243.8 | $0 | 0 | **-20,946** | **+1.00** | — |
 | FB (fuel break) | 1,243.8 | $9,328,221 | 7,500 | **-23,238** | **-0.95** | **3.10** |
 | FT (thinning) | 2,181.2 | $21,811,795 | 10,000 | -2,940 | -0.01 | **0.29** |
-| SF (surface fuel) | **0.0** | $0 | — | **0** | **0.00** | — |
+| FT then SF | 2,181.2 | $29,991,217 | 13,750 | **-17,628** | -0.01 | **1.28** |
 
 **FB minus CC — the break's own contribution:** HFI **-2,292** per treated hectare, hazard
 **-1.95** per treated hectare, at **$7,500** per treated hectare.
 
+**SF's own marginal effect, over thinning alone:** HFI **-14,688** per treated hectare for
+**+$3,750** per hectare, i.e. **3.92 HFI per dollar** — the best of any treatment in the model.
+
 ## Verdict
 
-**SF is inert.** Applied to 300 blocks aged 1-9, it records no treated area, no cost, and no
-change in HFI or hazard — a silent no-op. This is the same failure the repository recorded
-before (`FB and SF treatments are silently inert when scheduled`, issue #18); FB was fixed, SF
-was not. Any FT/SF result produced under this dataset is meaningless for SF, and the thesis must
-say so.
+**SF is not inert. An earlier version of this document said it was, and that was my test
+error.** SF has no chain from an untreated stand: the treatment table's SF rows have sources
+`baseline_ftXX` and `cc_pl_ftXX` only, so SF applies to a *thinned* stand within 0-10 relative
+years of the thinning. Applying SF to an untreated block is correctly ignored by the simulator,
+which is what I mistook for a broken mechanism. Tested on a thinned stand it reduces HFI by a
+further 14,688 per hectare.
 
-**FT works, and is dominated by roughly an order of magnitude.** Thinning does thin (2,181 ha
-recorded) and does reduce HFI, but it delivers 0.29 HFI per dollar against FB's 3.10 — **10.5
-times less effective per dollar** — and it does essentially nothing to hazard (-0.01 against
-FB's -0.95). To match FB on HFI per dollar, FT would have to cost **$948/ha instead of
-$10,000/ha**, a 90% reduction. Its absence from the optimal schedule is therefore an economic
-result, not a bug.
+**FT and the FT+SF package are dominated by FB, and the reason is FT's cost.** FT alone is weak
+(-2,940 HFI/ha) and expensive ($10,000/ha): 0.29 HFI per dollar. Adding SF rescues the package
+to -17,628 HFI/ha, but at $13,750/ha it still returns 1.28 HFI per dollar against FB's 3.10 —
+**2.4 times worse**. For the thinned package to compete with a fuel break it would have to cost
+**$5,687/ha instead of $13,750/ha**, about 59% less. So SF's absence from the optimal schedule
+is an economic consequence of thinning's cost, not a defect: if thinning were cheaper, surface
+fuel would enter the solution behind it.
 
-**The mechanism is hazard, not HFI.** A clearcut reduces HFI by 20,946 per hectare and raises
-hazard by 1.00. A fuel break reduces HFI slightly more and **lowers** hazard by 0.95. So the
-fuel break's value is not that it reduces fire intensity better than cutting — it barely does —
-but that it does so without the slash penalty. Every dollar in the $125M result is buying the
-hazard sign, which is exactly what the per-year hazard rule requires.
+**The mechanism is hazard, not intensity.** A clearcut cuts HFI by 20,946 per hectare and raises
+hazard by 1.00. A fuel break cuts HFI slightly more (-23,238) and **lowers** hazard by 0.95.
+Neither thinning nor the thinned package moves hazard at all (-0.01). So every dollar in the
+$125M result is buying the hazard sign, and only the fuel break sells it.
 
 ## Caveats
 
@@ -68,5 +74,8 @@ hazard sign, which is exactly what the per-year hazard rule requires.
   types. The direction is unambiguous, the magnitudes are indicative.
 - `CC` and `FB` carry the same clearcut chain, so their HFI difference is small and the break's
   own effect is the increment reported above, not the difference between "cut" and "not cut".
+- SF records no treated-area account of its own (`product.Treated.managed.*` has CC and FT only),
+  so its effect is measured through the HFI difference between FT and FT+SF, not through a
+  treated-area ledger.
 - Costs are the model's accounts, which have no clearcut cost; CC is free by construction and
   cannot be compared to FB on a cost basis at all.
