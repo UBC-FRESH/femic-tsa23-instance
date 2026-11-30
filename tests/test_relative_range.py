@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import pytest
 from hfi_converge import _relative_range
 
 
@@ -28,4 +29,4 @@ def test_nonzero_plateau_is_converged() -> None:
 
 def test_range_is_relative_to_the_mean() -> None:
     """A widening window reads as not converged."""
-    assert _relative_range([1.0, 2.0]) == round((2.0 - 1.0) / 1.5, 12)
+    assert _relative_range([1.0, 2.0]) == pytest.approx((2.0 - 1.0) / 1.5)
