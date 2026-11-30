@@ -343,6 +343,22 @@ only difference (`runtime/ws4/cost_all_years_softfloor_ab`, 5 chunks, window ran
 1.7% gap between the soft-floor run and the hard-floor run earlier in this file was a different
 search trajectory, not the weight.
 
+## The hazard headroom ladder
+
+Spend-tracking runs, window 5, tolerance 1e-2, no truncated chunk.
+
+| headroom | dir | chunks | spend | status |
+| --- | --- | ---: | ---: | --- |
+| 0% | `cost_hfi_baseline_minw` | 5 | $124,078,860 | converged, 5.6e-3 |
+| +0.5% | `headroom_0p005` (12) then `_b` (5) | 17 | $96,617,281 | converged, 5.7e-3 |
+| +1% | `headroom_0p01` (12) then `_b` (5) | 17 | $69,869,303 | converged, 9.2e-3 |
+| +2% | `headroom_0p02` (12), `_b` (12), `_c` (12) | 36 | $13,954,994 | **ceiling**, 2.2e-2, still falling |
+| +4% | `headroom_0p04` | 12 | $0 | converged after the all-zero-plateau fix |
+
+The +4% point could not converge before the fix: with zero spend in every chunk the relative
+range divided by a zero mean and returned infinity. The corrected rule recognises a plateau
+before dividing, and applied to the existing trace gives a range of 0.0.
+
 ## Reproduce
 
 ```bash
