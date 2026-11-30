@@ -34,10 +34,11 @@ def test_thinning_window_excludes_mature_and_new_stands() -> None:
     assert set(sample["age"]) == {40}
 
 
-def test_surface_fuel_window_excludes_everything_else() -> None:
-    """SF is only eligible at ages 0-10."""
-    sample = pick(fragments(), 1, 9, 10, seed=1)
-    assert set(sample["age"]) == {5}
+def test_surface_fuel_shares_the_thinning_window() -> None:
+    """SF has no chain from an untreated stand; it is tested on thinned stands, so it shares
+    the thinning age window rather than an age-0-10 window of its own."""
+    sample = pick(fragments(), 35, 55, 10, seed=1)
+    assert set(sample["age"]) == {40}
 
 
 def test_sample_size_is_capped_by_availability() -> None:
