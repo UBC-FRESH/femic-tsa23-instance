@@ -30,14 +30,36 @@ money go" needs, but it is not the same quantity as the reduction against no man
 Schedule: `runtime/ws4/cost_all_years_minw/chunk-5`, the converged every-year hazard plan at
 $124,969,268 and 80,091 treated hectares.
 
-| group | treated ha | spend | $/ha | HFI reduction/ha | hazard reduction/ha | share of spend | share of treated ha |
+Two baselines are reported, because they answer different questions and only one of them is
+"against the untreated landscape":
+
+- **marginal**: the group's contribution to the full schedule, obtained by deleting it and
+  differencing (what the money does *at the margin*);
+- **vs baseline**: a schedule containing **only** that group's treatments, compared with the
+  untreated landscape (the absolute effect of treating that part of the TSA on its own).
+
+| group | treated ha | spend | $/ha | HFI/ha marginal | hazard/ha marginal | HFI/ha vs baseline | hazard/ha vs baseline |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| inside WUI buffer | 19,870.9 | $26,684,508 | 1,343 | 319,591 | 2.03 | **21.4%** | **24.8%** |
-| outside WUI buffer | 60,219.6 | $98,284,760 | 1,632 | 455,774 | 2.55 | 78.6% | 75.2% |
+| inside WUI buffer | 19,870.9 | $26,684,508 | 1,343 | 319,591 | 2.03 | **6,683** | **-0.0099** |
+| outside WUI buffer | 60,219.6 | $98,284,760 | 1,632 | 455,774 | 2.55 | **9,480** | **+0.0033** |
+
+A negative hazard figure means the schedule leaves aggregate hazard **above** the untreated
+landscape; a positive one means below it.
 
 WUI share of the block land base: **23.4%** (231,217 of 988,816 ha).
 
 ## What it shows
+
+**Measured against the untreated landscape, the interface is the weaker place to spend.** A
+schedule that treats only the WUI buys 6,683 units of HFI reduction per treated hectare and
+leaves aggregate hazard 0.0099 units *above* baseline per hectare; treating only the non-WUI
+landscape buys 9,480 units per hectare and leaves hazard 0.0033 below baseline. Both figures
+point the same way as the marginal contribution, and the direction is now established on the
+baseline the audit was asked for.
+
+Both of those counterfactuals are diagnostic, not plans: each treats only part of the TSA and
+therefore misses the harvest floor, which is why they are reported per treated hectare rather
+than as spend totals.
 
 **The plan is proportional to area, not targeted at people.** The WUI holds 23.4% of the land
 base and receives 24.8% of the treated area and 21.4% of the spend — within a couple of points

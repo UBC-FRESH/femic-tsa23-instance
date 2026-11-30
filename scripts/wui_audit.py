@@ -33,6 +33,27 @@ import pandas as pd
 DEFAULT_WS4 = Path("/srv/shared-data/gep/iversen-jamie-msc-thesis/ws4/.venv/bin/ws4")
 
 
+def against_baseline(
+    group_only: pd.DataFrame, baseline: pd.DataFrame, year: int
+) -> dict[str, float]:
+    """Return a group's reduction against the untreated landscape, at one year.
+
+    ``group_only`` is a schedule containing only that group's treatments, so the difference from
+    the untreated baseline is the absolute reduction it buys — the quantity the audit was asked
+    for. It is not the same as the marginal contribution, which is measured against the full
+    schedule with the group removed.
+    """
+    value = lambda frame, account: float(
+        frame.loc[(frame["account"] == account) & (frame["offset"] == year), "value"].sum()
+    )
+    return {
+        "hfi_reduction_vs_baseline": value(baseline, "feature.HeadFireIntensity")
+        - value(group_only, "feature.HeadFireIntensity"),
+        "hazard_reduction_vs_baseline": value(baseline, "feature.FuelHazard")
+        - value(group_only, "feature.FuelHazard"),
+    }
+
+
 def contribution(full: pd.DataFrame, without: pd.DataFrame, year: int) -> dict[str, float]:
     """Return what the removed treatments contributed, by difference.
 
@@ -87,7 +108,7 @@ def main() -> None:
     work = Path(tempfile.mkdtemp(prefix="wui_audit_"))
     columns = ["block_id", "treatment", "offset"]
 
-    def simulate(rows: pd.DataFrame, name: str) -> pd.DataFrame:
+    def simulate(rows: pd.DataFrame, name: str) -> Path:
         path = work / f"{name}.csv"
         rows[columns].to_csv(path, index=False)
         subprocess.run(
@@ -107,28 +128,34 @@ def main() -> None:
             capture_output=True,
             text=True,
         )
-        return pd.read_csv(work / name / "product_values.csv").assign(
-            _accounts=str(work / name / "account_values.csv")
-        )
+        return work / name
 
+    empty = schedule.iloc[0:0]
+    baseline_products = simulate(empty, "untreated")
     full_products = simulate(schedule, "full")
     without_inside = simulate(outside_schedule, "no_wui")
     without_outside = simulate(inside_schedule, "no_landscape")
 
-    def accounts(products: pd.DataFrame) -> pd.DataFrame:
-        return pd.read_csv(products["_accounts"].iloc[0])
+    def accounts(run: Path) -> pd.DataFrame:
+        return pd.read_csv(run / "account_values.csv")
 
+    baseline = accounts(baseline_products)
     inside_contrib = contribution(accounts(full_products), accounts(without_inside), args.year)
     outside_contrib = contribution(accounts(full_products), accounts(without_outside), args.year)
+    # WUI-only is the schedule with the non-WUI rows deleted, and vice versa.
+    inside_only = accounts(without_outside)
+    outside_only = accounts(without_inside)
+    inside_base = against_baseline(inside_only, baseline, args.year)
+    outside_base = against_baseline(outside_only, baseline, args.year)
     inside_ha = float(treated_area.loc[treated_area["in_wui"], "area_ha"].sum())
     outside_ha = float(treated_area.loc[~treated_area["in_wui"], "area_ha"].sum())
     total_ha = float(area.sum())
     wui_ha = float(area.reindex(list(inside)).sum())
 
     rows = []
-    for name, contrib, hectares in (
-        ("inside WUI buffer", inside_contrib, inside_ha),
-        ("outside WUI buffer", outside_contrib, outside_ha),
+    for name, contrib, base, hectares in (
+        ("inside WUI buffer", inside_contrib, inside_base, inside_ha),
+        ("outside WUI buffer", outside_contrib, outside_base, outside_ha),
     ):
         rows.append(
             {
@@ -142,6 +169,19 @@ def main() -> None:
                 else None,
                 "hazard_reduction": round(contrib["hazard_contribution"], 2),
                 "hazard_reduction_per_ha": round(contrib["hazard_contribution"] / hectares, 4)
+                if hectares
+                else None,
+                # Absolute reduction against the untreated landscape, which is what the audit
+                # was asked for. The two columns above are marginal contributions to the full
+                # schedule and are kept alongside because they answer a different question.
+                "hfi_vs_baseline": round(base["hfi_reduction_vs_baseline"], 0),
+                "hfi_vs_baseline_per_ha": round(base["hfi_reduction_vs_baseline"] / hectares, 1)
+                if hectares
+                else None,
+                "hazard_vs_baseline": round(base["hazard_reduction_vs_baseline"], 2),
+                "hazard_vs_baseline_per_ha": round(
+                    base["hazard_reduction_vs_baseline"] / hectares, 4
+                )
                 if hectares
                 else None,
             }
