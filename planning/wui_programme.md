@@ -45,6 +45,42 @@ raises hazard; the 37 fuel breaks hold hazard at the bound. With no harvest obli
 optimiser cuts only where cutting pays for itself in HFI, which is why the volume is 5.8% of the
 AAC rather than the full programme.
 
+## Does the landscape-wide plan protect the interface?
+
+The landscape-wide objective holds **aggregate** hazard at the TSA baseline. That is one number
+over 989,000 hectares and cannot see where the hazard sits, so it can be met while a sub-area runs
+above its own baseline. `scripts/interface_hazard_check.py` tests the interface directly: the
+plan's WUI subset (2,492 treatments, 19.8% of the plan, $26.7M) is simulated on the WUI
+sub-dataset and compared with the same sub-dataset left untreated.
+
+| year | plan hazard | interface baseline | ratio | HFI ratio |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 235,583.5 | 235,473.0 | **1.00047** | 0.981 |
+| 3 | 233,389.1 | 233,181.1 | **1.00089** | 0.969 |
+| 5 | 232,002.4 | 231,806.1 | **1.00085** | 0.967 |
+| 7 | 231,335.0 | 231,325.2 | **1.00004** | 0.964 |
+| 10 | 231,229.8 | 231,216.7 | **1.00006** | 0.957 |
+
+**The interface is above its own baseline in all ten years**, by 0.004% to 0.089% — small, but
+consistent, and it happens while the TSA-wide bound reads as satisfied. HFI inside the interface
+is 2-4% *better* than untreated, so the plan does reduce fire intensity there; the hazard deficit
+is the slash the harvest creates and the aggregate rule does not repay.
+
+### What closing the gap costs
+
+A bounded top-up ladder (fuel breaks added inside the interface at year 0, not an optimisation):
+
+| added blocks | worst ratio | spend inside interface | status |
+| ---: | ---: | ---: | --- |
+| 0 | 1.00089 | $26,684,508 | above |
+| +25 | 1.00023 | $27,899,621 | above |
+| +50 | 0.99901 | $30,135,640 | **at or below** |
+| +100 | 0.99794 | $32,102,869 | at or below |
+
+**About $3.45M** — 13% on what the plan already spends in the interface, 2.8% on the $125M total
+— buys the interface back to its own baseline. That is roughly half the $6.88M a standalone
+programme costs, because the harvest is already there and only the excess slash needs repaying.
+
 ## The comparison, and why it is not a like-for-like
 
 | | spend inside the interface | treated area inside | harvest |
@@ -76,3 +112,6 @@ landscape scale.
 - Hazard is at the bound in every year, so the programme is constrained by the hazard rule
   alone; the HFI bound is slack in it and the HFI reduction is a by-product, as in the
   landscape-wide case.
+- The interface top-up is a **bounded ladder, not an optimisation**: fifty fuel breaks at year 0
+  brings the interface under its baseline, and a cheaper combination may exist. It prices the
+  gap, it does not minimise the price.
