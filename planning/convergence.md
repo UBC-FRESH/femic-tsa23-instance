@@ -359,6 +359,17 @@ The +4% point could not converge before the fix: with zero spend in every chunk 
 range divided by a zero mean and returned infinity. The corrected rule recognises a plateau
 before dividing, and applied to the existing trace gives a range of 0.0.
 
+## The WUI-only programme
+
+| stage | dir | chunks | spend | note |
+| --- | --- | ---: | ---: | --- |
+| 1 | `runtime/ws4/wui_only` | 12 | $19.01M -> $10.13M | cap hit, window 1.0e-1 |
+| 2 | `runtime/ws4/wui_only_b` | 12 | $9.93M -> $7.62M | cap hit, window 1.0e-1 |
+| 3 | `runtime/ws4/wui_only_c` | 8 | $7.41M -> **$6.88M** | converged, window 4.4e-3 |
+
+Final three chunks identical (HFI 4,069,691,397, hazard 235,397, 957 treatments), so this is a
+plateau. No chunk truncated in any stage.
+
 ## Reproduce
 
 ```bash
