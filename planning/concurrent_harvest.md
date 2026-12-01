@@ -1,10 +1,21 @@
 # Fuel mitigation scheduled concurrently with timber supply
 
-Status: decomposition measured; least-cost version converged.
-Date: 2026-11-29.
-Configs: `config/hfi_with_harvest.yaml` (no cost term), `config/hfi_cost_with_harvest.yaml`
-(least-cost), `config/harvest_only.yaml` (failed control, kept for provenance).
-Script: `scripts/decompose_mitigation.py`.
+Status: current least-cost result $124,969,268 (every-year hazard, hard harvest floor).
+Date: 2026-12-01.
+Current configs: `config/hfi_cost_with_harvest_all_years.yaml` (headline),
+`config/hfi_cost_with_harvest_hfi_baseline.yaml` (HFI-slack test),
+`config/hfi_cost_with_harvest_headroom_*.yaml` (hazard response ladder).
+Historical configs (superseded, kept for provenance): `hfi_with_harvest.yaml`,
+`hfi_cost_with_harvest.yaml`, `harvest_only.yaml`, `hfi_cost_with_harvest_all_years_softfloor.yaml`.
+Scripts: `scripts/decompose_mitigation.py`, `scripts/decompose_by_year.py`,
+`scripts/hazard_by_year.py`, `scripts/hazard_response_report.py`.
+
+> **Current numbers (2026-12-01).** The current least-cost result is **$124,969,268** with hazard
+> bounded in **every year** at the untreated baseline, a hard harvest floor, and HFI at 21.25e9:
+> `runtime/ws4/cost_all_years_minw`, 5 chunks, converged (window 5.7e-3). Sections describing
+> $23.25M, $127,114,771 or a year-4-only hazard bound are **historical** and were superseded by
+> that run; the hazard response curve (~$55M per percentage point) is in this file too. The WUI
+> programme and the interface check are in `planning/wui_programme.md`.
 
 ## The harvest level is the published AAC
 

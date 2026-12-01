@@ -175,3 +175,42 @@ Acceptance criteria:
 - `ws4 validate` passes and the bounded simulation completes.
 - The report states read/ignored/refused behavior.
 - The production dataset and model are unchanged.
+
+## Phase 12: Fuel-mitigation scheduling under a fire-hazard objective (1437)
+
+Governing issue: `UBC-FRESH/ws4#1437` (relative age), `UBC-FRESH/femic-tsa23-instance#55` (closed,
+test error). Entry point for a reader: `HANDOFF.md`.
+
+Completed:
+
+- [x] HFI and hazard curves per treatment state compiled and verified (`compiled_hfi_v4`).
+- [x] Harvest level anchored to the published AAC: 1,000,000 m3/yr from Nov 2018 (2013
+      determination, `23ts13ra.pdf` p.30) -> 10,000,000 m3 per decade.
+- [x] Concurrent least-cost plan converged: **$124,969,268**, harvest 10,000,112 m3, HFI 3.29%
+      below untreated, hazard at or below baseline in every year.
+- [x] Harvest band made genuinely hard (`min_weight` as well as `max_weight`).
+- [x] Hazard bounded in every year against the year's untreated baseline; single-year bound
+      shown to hide a 3.5% regression and retired.
+- [x] Within-schedule decomposition, year by year: mitigation adds 1.7058 pp; $732,614 per 0.01%.
+- [x] HFI target shown to be **slack** (0.71% of spend).
+- [x] Hazard response curve: ~$55M per percentage point, linear to 2%, slack by 4%.
+- [x] Treatment mechanism measured: FB $7,500/ha and 3.10 HFI per dollar; FT 0.29; FT+SF 1.28.
+- [x] Documented spatial rules applied: green-up (3 m, ~17 yr, 35% area cap) does not bind;
+      0 of 20 evaluable landscape units over the cap; 60 ha opening cap leaves 54 oversized
+      blocks as a model-granularity limit.
+- [x] WUI audit (proportional, not targeted) and matched-pair test (gap survives matching).
+- [x] WUI-only programme priced at $6,881,326; interface found above its own baseline in 10/10
+      years under the landscape plan, top-up priced at +$3.45M.
+
+Open:
+
+- [ ] Opening size needs real cutblock geometry (`Cut_Block_all_BC.zip`).
+- [ ] Scenic VQO test needs the viewscape forested denominator.
+- [ ] WUI-weighted objective needs a rebuild with WUI as a stratum.
+- [ ] Subzone/site-position matching for the interface comparison.
+
+Acceptance criteria:
+
+- Every headline number has a run directory, a convergence record and a doc that labels it.
+- Superseded figures are marked superseded rather than deleted.
+- Tests cover the arithmetic that decides a verdict.
