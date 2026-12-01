@@ -1,0 +1,92 @@
+# WUI-only mitigation programme: hold hazard at the interface's own untreated baseline.
+#
+# Not an AAC-compliant plan. The timber harvesting land base inside the provincial
+# human-interface buffer is 231,217 ha (23.4% of the model), so the TSA-wide harvest floor of
+# 10,000,000 m3 cannot be met here and is deliberately absent. This answers a different
+# question: what would it cost to protect the interface alone, with the same per-year hazard
+# rule that drives the landscape-wide plan?
+#
+# Baselines are read from an untreated simulation of the same sub-landscape
+# (runtime/ws4/compiled_hfi_wui), not scaled from the TSA.
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 4102541557.7
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 1
+    period_width: 1
+    maximum: 235473.0
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 2
+    period_width: 1
+    maximum: 234248.7
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 3
+    period_width: 1
+    maximum: 233181.1
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 4
+    period_width: 1
+    maximum: 232372.5
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 5
+    period_width: 1
+    maximum: 231806.1
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 6
+    period_width: 1
+    maximum: 231470.7
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 7
+    period_width: 1
+    maximum: 231325.2
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 8
+    period_width: 1
+    maximum: 231221.4
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 9
+    period_width: 1
+    maximum: 231219.1
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard
+    year: 10
+    period_width: 1
+    maximum: 231216.7
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: product.FuelTreatmentCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.SurfaceFuelCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
