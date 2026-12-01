@@ -3,6 +3,13 @@
 Status: implemented in `scripts/hfi_converge.py`; adapted from the wbi-birds campaigns.
 Date: 2026-11-28.
 
+
+> **Reading order.** Runs are recorded chronologically and later records supersede earlier ones.
+> The current least-cost result is `runtime/ws4/cost_all_years_minw` (**$124,969,268**, every-year
+> hazard, hard harvest floor); the WUI-only programme is `runtime/ws4/wui_only_c` ($6,881,326).
+> Figures in the "least-cost version", "every-year hazard" (soft floor) and lower-bracket sections
+> are historical.
+
 ## Why
 
 Every optimizer run in this instance so far stopped on an arbitrary limit: the CLI default

@@ -1,5 +1,40 @@
 # Change Log
 
+## 2026-12-01 — 1437 fuel-mitigation scheduling: converged price, hazard rule, spatial and WUI results
+
+- **Least-cost plan at the published AAC**: $124,969,268, harvest 10,000,112 m3, HFI 3.29% below
+  untreated, hazard at or below the untreated baseline in all ten years, 12,609 treatments
+  (9,782 CC, 2,827 FB). Run `runtime/ws4/cost_all_years_minw`, converged in 5 chunks
+  (window 5.7e-3).
+- **Harvest floor was soft in every earlier objective**: WS4 prices floors with `min_weight`
+  and ceilings with `max_weight`, both defaulting to 1.0. Both are now 1e5 on the band; a
+  same-seed A/B shows hardening it costs +0.04%.
+- **Hazard bounded every year**, not at year 4. The single-year bound had hidden a regression of
+  up to 3.5% above baseline in years 5-10. `scripts/hazard_by_year.py` exits non-zero on any
+  regression.
+- **HFI target is slack**: removing it changes spend by 0.71%, inside the convergence tolerance.
+- **Hazard response curve**: ~$5.5M per 0.1 point of allowed headroom ($55M per percentage
+  point), linear to 2%, then the constraint goes slack and the programme costs nothing at 4% headroom.
+- **Treatment mechanism**: FB $7,500/ha for 3.10 HFI per dollar; FT 0.29; FT+SF 1.28. The fuel
+  break's value is the hazard sign, not intensity: CC +1.00/ha, FB -0.95/ha.
+- **Spatial rules, documented**: green-up is a 3 m height condition (~17 yr, 35% area cap), not a
+  3-year interval; the model sits at 12.02% against that cap. Opening size is 60 ha for this
+  district; 54 blocks exceed it individually, a model-granularity limit.
+- **WUI**: 21.4% of spend in 23.4% of the land base; matched-pair test shows the interface is
+  ~22% less responsive per hectare, not a composition artefact; standalone interface programme
+  $6,881,326; the landscape plan leaves the interface 0.089% above its own baseline, and closing
+  that costs +$3.45M.
+- **New tooling**: `hazard_by_year.py`, `decompose_by_year.py`, `hazard_response_report.py`,
+  `treatment_effect_test.py`, `build_landscape_attributes.py`, `greenup_area_check.py`,
+  `scenic_vqo_check.py`, `wui_audit.py`, `wui_matched_test.py`, `build_wui_submodel.py`,
+  `interface_hazard_check.py`, `spatial_check.py`, `spatial_witness.py`,
+  `spatial_repair_schedule.py`, `hfi_converge.py` (spatial flags, `--track spatial`).
+- **Corrections recorded, not deleted**: the 40 ha / 3-year parameterisation, the "SF is inert"
+  claim, the per-LU breach at 2.5% coverage, and the "$127.1M" soft-floor result are all marked
+  superseded with their evidence.
+- Verification: `python -m pytest tests/ -q` -> **113 passed, 1 skipped**; ruff clean on every
+  file touched.
+
 ## 2026-11-28 — WS4 relative age adjustment landed; FT benefit corrected by 7.6x
 
 - **Fixed upstream as `UBC-FRESH/ws4#1437`** (branch `fix/1437-relative-age-adjustment`):
