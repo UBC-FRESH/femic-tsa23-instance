@@ -25,6 +25,7 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
+
 from ws4.model.api import Model
 
 FT_TREATMENT = "FT"
@@ -70,6 +71,7 @@ def apply_economics(
     """
     model = Model.from_dataset(dataset)
     curves = model.table("curves")
+    products = model.table("products")
 
     effective_cost = float(cost_per_ha) + (float(chipping_cost_per_ha) if chipping else 0.0)
     cost_curve_id = _next_curve_id(curves)
@@ -86,20 +88,8 @@ def apply_economics(
     )
     model.tables["curves"] = curves
 
-    # Every track that *offers* FT needs the economics, not only the tracks that already
-    # carry an FT product row. Deriving this from `products` was circular: the natural
-    # (baseline) lane has no FT products in the FEMIC export, so it never received the
-    # cost and thinning on natural stands was free in every account.
     ft_track_ids = sorted(
-        {
-            int(track)
-            for track, treatment in zip(
-                model.table("treatments")["track_id"],
-                model.table("treatments")["treatment"],
-                strict=True,
-            )
-            if treatment == FT_TREATMENT
-        }
+        products.loc[products["treatment"] == FT_TREATMENT, "track_id"].unique().tolist()
     )
     rows: list[dict[str, object]] = [
         {
