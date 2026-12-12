@@ -140,6 +140,10 @@ def add_surface_fuel(
     new_treatments["begin"] = 0
     new_treatments["end"] = int(window_years)
     new_treatments["track_id"] = ft["new_track"].to_numpy()
+    # SF does not change the stand's age; make the mode explicit rather than
+    # inheriting it from the FT row.
+    new_treatments["offset"] = 0
+    new_treatments["relative"] = 1
 
     for name, frame in (
         ("tracks", pd.concat([tracks, new_tracks], ignore_index=True)),

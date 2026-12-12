@@ -1,0 +1,35 @@
+# HFI-objective study: reduce landscape head-fire intensity under the same $100M budget.
+#
+# Baseline as the optimizer reports it (empty schedule, p90 weather):
+#   feature.HeadFireIntensity at year 4 = 21,391,009,376 kW/m-ha.
+# Note the indexing: the optimizer's "year 4" equals offset 3 in a `ws4 simulate` run
+# (-1, 0, 1, ...), so do not copy the simulate value here. A target of 21,553,336,040
+# taken from simulate's offset 4 is already met at baseline and yields an empty schedule.
+#
+# The target is a 0.24% reduction, 21,340,000,000, which the fuel-break lever can reach
+# inside its $25M ceiling. Thinning alone cannot: it removes ~8.8% of HFI per treated
+# hectare at $20k/ha, so a landscape-scale HFI target is a fuel-break decision.
+#
+# The three treatment costs keep separate ceilings because WS4 has no combined cost
+# account; together they bound the budget at $100M (FT $50M + FB $25M + SF $25M).
+targets:
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21340000000.0
+    max_weight: 1.0
+  - account: product.FuelTreatmentCost
+    year: 4
+    period_width: 5
+    maximum: 50000000.0
+    max_weight: 10.0
+  - account: product.FuelBreakCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
+  - account: product.SurfaceFuelCost
+    year: 4
+    period_width: 5
+    maximum: 25000000.0
+    max_weight: 10.0
