@@ -29,6 +29,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import itertools
 import random
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -116,8 +117,37 @@ def main() -> None:
         action="store_true",
         help="Drop blocks whose own area exceeds the opening cap, since re-timing cannot fix them.",
     )
+    parser.add_argument(
+        "--cohort-years",
+        default=None,
+        help="Comma-separated years to map colours onto, e.g. '0,5,9'. Colours must be at "
+        "least the green-up interval apart. Defaults to 0, interval, 2*interval, ...",
+    )
+    parser.add_argument(
+        "--exact",
+        action="store_true",
+        help="Colour each component exactly with a backtracking DSATUR instead of greedy, "
+        "dropping only the components that need more colours than there are cohorts.",
+    )
+    parser.add_argument(
+        "--isolated-year",
+        type=int,
+        default=None,
+        help="Year for blocks with no touching scheduled neighbour. They constrain nothing, so "
+        "placing them late removes them from the target-year state without breaking a rule.",
+    )
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+
+    if args.cohort_years:
+        cohort_years = [int(y) for y in args.cohort_years.split(",")]
+        for earlier, later in itertools.pairwise(cohort_years):
+            if later - earlier < args.min_green_up_years:
+                raise SystemExit("cohort years are closer than the green-up interval")
+        if cohort_years[-1] >= args.years:
+            raise SystemExit("cohort years overflow the horizon")
+    else:
+        cohort_years = list(range(0, args.years, args.min_green_up_years))
 
     frame = pd.read_csv(args.schedule)
     fragments = pd.read_parquet(args.fragments)
@@ -131,17 +161,32 @@ def main() -> None:
         frame = frame[~frame["block_id"].astype(int).isin(oversized)].copy()
 
     adjacency, edges = build_graph(frame, args.topology)
-    # A colour maps to a year; the interval is the gap that keeps touching blocks apart.
-    colours = args.years // args.min_green_up_years + 1
     weights = {int(b): float(a) for b, a in area.items()}
-    assignment = colour(adjacency, colours, args.seed, weight=weights if args.balance else None)
-    if assignment is None:
-        raise SystemExit(f"no colouring found with {colours} colours; feasibility not established")
+    dropped: list[int] = []
+    isolated: set[int] = set()
+    if args.isolated_year is not None:
+        isolated = {block for block, neighbours in adjacency.items() if not neighbours}
+        if args.isolated_year >= args.years:
+            raise SystemExit("isolated year is outside the horizon")
+        adjacency = {b: n for b, n in adjacency.items() if b not in isolated}
+    if args.exact:
+        assignment, dropped = assign_exact(adjacency, len(cohort_years))
+        if dropped:
+            frame = frame[~frame["block_id"].astype(int).isin(dropped)].copy()
+    else:
+        assignment = colour(
+            adjacency, len(cohort_years), args.seed, weight=weights if args.balance else None
+        )
+        if assignment is None:
+            raise SystemExit("no colouring found; feasibility not established")
     used = len(set(assignment.values()))
 
-    frame["offset"] = [
-        assignment[int(block)] * args.min_green_up_years for block in frame["block_id"]
-    ]
+    def year_of(block: int) -> int:
+        if block in isolated:
+            return args.isolated_year
+        return cohort_years[assignment[block]]
+
+    frame["offset"] = [year_of(int(block)) for block in frame["block_id"]]
     if int(frame["offset"].max()) >= args.years:
         raise SystemExit("colouring overflows the horizon")
 
@@ -149,13 +194,92 @@ def main() -> None:
     frame[["block_id", "treatment", "offset"]].to_csv(args.out, index=False)
 
     sizes = Counter(assignment.values())
+    if isolated:
+        print(f"isolated blocks sent to year {args.isolated_year}: {len(isolated):,}")
     print(f"blocks {len(assignment):,} | touching edges among them {edges:,}")
-    print(f"colours used {used} of {colours} | cohort sizes {sorted(sizes.items())}")
+    print(f"colours used {used} of {len(cohort_years)} | cohort sizes {sorted(sizes.items())}")
     print(
         f"dropped oversized blocks {len(oversized) if args.drop_oversized else 0} of {len(oversized)}"
     )
-    print(f"blocks disturbed by year 4: {sum(size for c, size in sizes.items() if 3 * c <= 3):,}")
+    before_year_4 = sum(size for c, size in sizes.items() if cohort_years[c] <= 3)
+    print(f"cohort years {cohort_years} | blocks disturbed by year 4: {before_year_4:,}")
+    if dropped:
+        print(f"dropped for want of a colour: {len(dropped):,} blocks")
     print(f"wrote {args.out}")
+
+
+def components(adjacency: dict[int, set[int]]) -> list[list[int]]:
+    """Return the connected components of the block graph, largest first."""
+    seen: set[int] = set()
+    found: list[list[int]] = []
+    for start in adjacency:
+        if start in seen:
+            continue
+        stack = [start]
+        seen.add(start)
+        block = []
+        while stack:
+            node = stack.pop()
+            block.append(node)
+            for neighbour in adjacency[node]:
+                if neighbour not in seen:
+                    seen.add(neighbour)
+                    stack.append(neighbour)
+        found.append(block)
+    return sorted(found, key=len, reverse=True)
+
+
+def _solve_component(nodes: list[int], adjacency: dict[int, set[int]], colours: int):
+    """Colour one component exactly with at most ``colours`` colours, or return None."""
+    inside = set(nodes)
+    assignment: dict[int, int] = {}
+
+    def search() -> bool:
+        if len(assignment) == len(nodes):
+            return True
+        # DSATUR: pick the vertex with the most distinctly coloured neighbours.
+        pick = None
+        best = None
+        for node in nodes:
+            if node in assignment:
+                continue
+            used = {assignment[n] for n in adjacency[node] if n in inside and n in assignment}
+            key = (len(used), sum(1 for n in adjacency[node] if n in inside))
+            if best is None or key > best:
+                pick, best = node, key
+        used = {assignment[n] for n in adjacency[pick] if n in inside and n in assignment}
+        for colour_index in range(colours):
+            if colour_index in used:
+                continue
+            assignment[pick] = colour_index
+            if search():
+                return True
+            del assignment[pick]
+        return False
+
+    return dict(assignment) if search() else None
+
+
+def assign_exact(adjacency: dict[int, set[int]], colours: int) -> tuple[dict[int, int], list[int]]:
+    """Colour every component with the fewest colours available, dropping what will not fit.
+
+    Returns the colouring and the blocks that had to be dropped because their component needs
+    more colours than the schedule has cohort years.
+    """
+    assignment: dict[int, int] = {}
+    dropped: list[int] = []
+    for component in components(adjacency):
+        if len(component) == 1:
+            assignment[component[0]] = 0
+            continue
+        for k in range(1, colours + 1):
+            solved = _solve_component(component, adjacency, k)
+            if solved is not None:
+                assignment.update(solved)
+                break
+        else:
+            dropped.extend(component)
+    return assignment, dropped
 
 
 if __name__ == "__main__":
