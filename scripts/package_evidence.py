@@ -39,6 +39,8 @@ RUNS = [
     ("headroom_0p02", "headroom_0p02_d", "chunk-12", "hazard ladder +2% (ceiling)"),
     ("headroom_0p04", "headroom_0p04", "chunk-12", "hazard ladder +4% (slack)"),
     ("wui_only", "wui_only_c", "chunk-8", "WUI-only programme, $6,881,326"),
+    ("cost_harvest", "cost_harvest", "chunk-10", "first-pass least-cost stage behind the $23.25M figure"),
+    ("conv_maxmit", "conv_maxmit", "chunk-4", "early convergence demo cited by the reproduce section"),
 ]
 DATASETS = [
     ("compiled_hfi_v4", "compiled_hfi_v4", "dataset every figure is measured on"),
@@ -60,6 +62,7 @@ ARTIFACTS = [
     ("wui_matched", "wui_matched.csv", "matched-pair test"),
     ("interface_check", "interface_check.csv", "interface hazard under the plan"),
     ("wui_matched_strata", "wui_matched_strata.csv", "matched-pair strata"),
+    ("topology_full", "topology_tsa23.csv", "full topology, proximal edges included"),
 ]
 RUN_LEVEL = ("trace.jsonl", "result.json", "summary.json", "schedule.csv", "report_targets.csv")
 CHUNK_KEEP = (

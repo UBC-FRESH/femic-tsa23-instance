@@ -102,18 +102,42 @@ HFI-slack test, the floor-weight A/B, four hazard-ladder points and the WUI-only
 `EVIDENCE.md` inside the archive maps each item to what it evidences; `manifest.json` carries a
 SHA-256 for every file.
 
-**Verified in a clean clone**: a fresh `git clone` plus this bundle reproduces the headline
-hazard table (`no regression in any of 10 years`) and the decomposition
-(`+1.7058 pp for $124,969,268`) without touching the machine that produced them.
+**Coverage is derived, not remembered.** `scripts/check_bundle_coverage.py` greps every
+`runtime/ws4/...` reference out of `HANDOFF.md` and `planning/*.md`, classifies it as a run,
+dataset or artefact, and fails if an entry is neither bundled nor listed in the exclusions
+below. It currently reports **50 cited entries, 0 gaps**. An earlier version of the exclusion
+list was written from memory and missed `cost_harvest` and `cost_hfi_baseline`; the checker is
+what caught that.
+
+**Verified in a clean clone with independent tooling.** A fresh `git clone`, the bundle, and a
+**fresh virtualenv with `ws4` 0.2.0 installed from GitHub** — not the producing machine's
+interpreters — reproduce the headline hazard table (`no regression in any of 10 years`) and the
+decomposition (`+1.7058 pp for $124,969,268`). An earlier version of this claim was true of the
+data but not of the tooling, and has been corrected.
 
 Rebuild the bundle after new runs with `scripts/package_evidence.py`.
 
-**Not in the bundle, and why:** the intermediate stages that were continued into the runs above —
-`cost_all_years`, `cost_all_years2`, `cost_harvest2`, `headroom_0p005`, `headroom_0p01`,
-`headroom_0p02`, `headroom_0p02_b`, `headroom_0p02_c`, `wui_only`, `wui_only_b`, `spatial_a`.
-Each was superseded by the stage that is included, and their chunk counts and convergence status
-stay on record in `planning/convergence.md`. Rebuilding them is a matter of re-running the
-documented commands, not of missing evidence.
+**Not in the bundle, and why.** Derived by `scripts/check_bundle_coverage.py`, which greps every
+`runtime/ws4/...` reference out of `HANDOFF.md` and `planning/*.md` and fails if an entry is
+neither bundled nor listed here.
+
+- **Intermediate stages of this phase, continued into a bundled stage:** `cost_all_years`,
+  `cost_all_years2`, `cost_harvest2`, `cost_hfi_baseline`, `headroom_0p005`, `headroom_0p01`,
+  `headroom_0p02`, `headroom_0p02_b`, `headroom_0p02_c`, `wui_only`, `wui_only_b`, `spatial_a`.
+  `cost_hfi_baseline` is the soft-floor stage that seeded the bundled hard-floor run.
+- **This phase's superseded evidence:** `decomp_b` (the two-run decomposition that failed as a
+  control), `lower2_21250000000` (a lower-bracket point from the soft-floor era), `compiled_hfi_v3`
+  (superseded by `compiled_hfi_v4`).
+- **Inputs, not evidence:** `risk_opt_noCC_seeded` (a seed directory named by reproduce commands).
+- **Pre-phase material, cited by documents that predate this phase:** `_superseded_dup_product_rows`,
+  `compiled_fb`, `compiled_fb_haz`, `compiled_ft_econ`, `compiled_hfi`, `compiled_sf`,
+  `compiled_sf_bc`, `compiled_sf_risk_bc`, `ft_cap_new`, `ft_v2_seeded`, `ft_v2_unseeded`,
+  `greedy_hazard`, `harvest_coupled`, `harvest_nohazard`, `hfi_final_ft`, `hfi_frontier.csv`,
+  `hfi_opt`, `hfi_opt_sim`, `seed_as_cc.csv`, `seed_as_cc_sim`, `seed_as_fb.csv`, `seed_as_fb_sim`.
+  Those live in `planning/abatement_curve.md`, `planning/bridge_experiment_log.md`,
+  `planning/harvest_coupling.md`, `planning/next-steps-queue.md`, `planning/paper2_evidence_log.md`
+  and `planning/treatment_hfi_curves.md`; they are not part of the current claims and were not
+  produced by this phase.
 
 ## Repository map
 
