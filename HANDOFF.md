@@ -85,6 +85,29 @@ python scripts/build_wui_submodel.py ... && python scripts/interface_hazard_chec
 Tests: `PYTHONPATH=src python -m pytest tests/ -q` → **113 passed, 1 skipped** (the skip is the
 WS4 cross-check, which needs the WS4 virtualenv).
 
+## Evidence bundle
+
+`runtime/` is gitignored, so the runs behind every figure above ship as a release asset:
+
+```bash
+gh release download data-2026-12-13 --pattern 'evidence-2026-12-13.tar.gz*'
+sha256sum -c evidence-2026-12-13.tar.gz.sha256
+tar -xzf evidence-2026-12-13.tar.gz -C runtime/
+```
+
+21 items, 173 MB staged, 46 MB compressed: the datasets (`compiled_hfi_v4`,
+`compiled_hifi_wui`, the untreated baseline, the touching topology, the WUI buffers, the block
+landscape attributes) and eight runs reduced to their final chunk — the least-cost plan, the
+HFI-slack test, the floor-weight A/B, four hazard-ladder points and the WUI-only programme.
+`EVIDENCE.md` inside the archive maps each item to what it evidences; `manifest.json` carries a
+SHA-256 for every file.
+
+**Verified in a clean clone**: a fresh `git clone` plus this bundle reproduces the headline
+hazard table (`no regression in any of 10 years`) and the decomposition
+(`+1.7058 pp for $124,969,268`) without touching the machine that produced them.
+
+Rebuild the bundle after new runs with `scripts/package_evidence.py`.
+
 ## Repository map
 
 | file | answers |

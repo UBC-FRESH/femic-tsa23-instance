@@ -61,6 +61,23 @@ not a tracked file, because it is 72 MB:
 Or, with the GitHub CLI,
 ``gh release download data-2026-10-21 --pattern 'tsa23-runtime-bundle-2026-10-21.tar.gz*'``.
 
+*Use the fuel-mitigation evidence bundle.* The runtime bundle above predates the
+fuel-mitigation phase. Every figure in ``HANDOFF.md`` and the ``planning/`` documents
+comes from ``runtime/ws4`` runs that are gitignored, so they ship as a curated release
+asset instead: the datasets, the runs reduced to their final chunk, and the measured
+artefacts, with a SHA-256 per file in ``manifest.json``.
+
+.. code-block:: bash
+
+   TAG=data-2026-12-13
+   BASE=https://github.com/UBC-FRESH/femic-tsa23-instance/releases/download/$TAG
+   curl -LO $BASE/evidence-2026-12-13.tar.gz
+   curl -LO $BASE/evidence-2026-12-13.tar.gz.sha256
+   sha256sum -c evidence-2026-12-13.tar.gz.sha256
+   tar -xzf evidence-2026-12-13.tar.gz -C runtime/
+
+The archive root is ``ws4``, so the commands in ``HANDOFF.md`` run unchanged afterwards.
+
 *Rebuild from source.* Follow ``config/rebuild.yaml`` and the runbooks in ``runbooks/``.
 This is the reproducible path, but it needs VDYP and BatchTIPSY (under Wine on Linux),
 and Patchworks for the export, and it takes hours. It is the right path when the source
