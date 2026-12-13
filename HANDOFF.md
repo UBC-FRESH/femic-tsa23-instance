@@ -108,6 +108,13 @@ hazard table (`no regression in any of 10 years`) and the decomposition
 
 Rebuild the bundle after new runs with `scripts/package_evidence.py`.
 
+**Not in the bundle, and why:** the intermediate stages that were continued into the runs above —
+`cost_all_years`, `cost_all_years2`, `cost_harvest2`, `headroom_0p005`, `headroom_0p01`,
+`headroom_0p02`, `headroom_0p02_b`, `headroom_0p02_c`, `wui_only`, `wui_only_b`, `spatial_a`.
+Each was superseded by the stage that is included, and their chunk counts and convergence status
+stay on record in `planning/convergence.md`. Rebuilding them is a matter of re-running the
+documented commands, not of missing evidence.
+
 ## Repository map
 
 | file | answers |
