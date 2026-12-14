@@ -46,6 +46,12 @@ def main() -> None:
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--topup", type=int, nargs="*", default=[])
     parser.add_argument("--year", type=int, default=None)
+    parser.add_argument(
+        "--hazard-account",
+        default="feature.FuelHazard",
+        help="Hazard account to compare; use feature.FuelHazard.RiskWeighted for the "
+        "burn-probability-weighted metric.",
+    )
     parser.add_argument("--ws4", type=Path, default=DEFAULT_WS4)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
@@ -87,9 +93,9 @@ def main() -> None:
 
     baseline, _ = simulate(pd.DataFrame(columns=["block_id", "treatment", "offset"]), "untreated")
     plan_accounts, plan_cost = simulate(inside, "plan")
+    hazard = args.hazard_account
     ratios = [
-        float(plan_accounts.loc[offset, "feature.FuelHazard"])
-        / float(baseline.loc[offset, "feature.FuelHazard"])
+        float(plan_accounts.loc[offset, hazard]) / float(baseline.loc[offset, hazard])
         for offset in range(10)
     ]
     hfi_ratios = [
@@ -100,12 +106,8 @@ def main() -> None:
     table = pd.DataFrame(
         {
             "year": range(1, 11),
-            "plan_hazard": [
-                round(float(plan_accounts.loc[o, "feature.FuelHazard"]), 1) for o in range(10)
-            ],
-            "baseline_hazard": [
-                round(float(baseline.loc[o, "feature.FuelHazard"]), 1) for o in range(10)
-            ],
+            "plan_hazard": [round(float(plan_accounts.loc[o, hazard]), 2) for o in range(10)],
+            "baseline_hazard": [round(float(baseline.loc[o, hazard]), 2) for o in range(10)],
             "hazard_ratio": [round(r, 6) for r in ratios],
             "hfi_ratio": [round(r, 6) for r in hfi_ratios],
         }
@@ -130,8 +132,7 @@ def main() -> None:
             )
             add_accounts, add_cost = simulate(rows, f"topup_{n}")
             worst = max(
-                float(add_accounts.loc[o, "feature.FuelHazard"])
-                / float(baseline.loc[o, "feature.FuelHazard"])
+                float(add_accounts.loc[o, hazard]) / float(baseline.loc[o, hazard])
                 for o in range(10)
             )
             print(

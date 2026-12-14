@@ -1,0 +1,100 @@
+# Risk-weighted hazard: the same every-year no-regression rule as
+# hfi_cost_with_harvest_all_years.yaml, but on feature.FuelHazard.RiskWeighted -- the hazard
+# account weighted by the weather-ladder per-block burn probability (runtime/fire/
+# burn_probability_mean.json). Bounds are that account's own untreated baseline, read from an
+# untreated simulation of runtime/ws4/compiled_hfi_v4_risk.
+#
+# Everything else is identical to the headline objective, including the HFI bound at 21.25e9 and
+# the hard harvest band, so the only difference between the two runs is the fire metric.
+targets:
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    minimum: 10000000.0
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: product.Yield.managed.Total
+    year: 10
+    period_width: 10
+    maximum: 10100000.0
+    max_weight: 100000.0
+  - account: feature.HeadFireIntensity
+    year: 4
+    period_width: 1
+    maximum: 21250000000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 1
+    period_width: 1
+    maximum: 19176.68
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 2
+    period_width: 1
+    maximum: 19022.49
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 3
+    period_width: 1
+    maximum: 18889.11
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 4
+    period_width: 1
+    maximum: 18778.48
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 5
+    period_width: 1
+    maximum: 18699.85
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 6
+    period_width: 1
+    maximum: 18654.82
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 7
+    period_width: 1
+    maximum: 18630.48
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 8
+    period_width: 1
+    maximum: 18622.40
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 9
+    period_width: 1
+    maximum: 18621.98
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: feature.FuelHazard.RiskWeighted
+    year: 10
+    period_width: 1
+    maximum: 18621.87
+    min_weight: 100000.0
+    max_weight: 100000.0
+  - account: product.FuelTreatmentCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.FuelBreakCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
+  - account: product.SurfaceFuelCost
+    year: 10
+    period_width: 10
+    maximum: 0.0
+    max_weight: 1.0
