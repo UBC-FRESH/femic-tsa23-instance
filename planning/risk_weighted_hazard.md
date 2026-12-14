@@ -5,7 +5,7 @@ more than a factor of two.
 Date: 2026-12-14.
 Dataset: `runtime/ws4/compiled_hfi_v4_risk` (and `compiled_hfi_wui_risk`).
 Objective: `config/hfi_cost_with_harvest_risk_weighted.yaml`.
-Runs: `runtime/ws4/cost_risk_weighted` (12 chunks), `_b` (12), `_c` (in progress).
+Runs: `runtime/ws4/cost_risk_weighted` (12 chunks), `_b` (12), `_c` (12) — 36 chunks, not converged.
 
 ## Why
 
@@ -58,28 +58,29 @@ that account's own untreated baseline (19,176.68 in year 1 falling to 18,621.87 
 | plan | spend | on its own metric | on the other metric |
 | --- | ---: | --- | --- |
 | unweighted (headline) | $124,969,268 | at or below baseline in all 10 years | **0.05–0.14% above** the weighted baseline |
-| risk-weighted | $48,428,605 *(24 chunks, ceiling)* | at or below in 9 years, 0.18 units over in one | **0.9–1.5% above** the unweighted baseline |
+| risk-weighted | $42,591,488 *(36 chunks, ceiling)* | at or below in 9 years, 0.12 units over in one | **0.9–1.7% above** the unweighted baseline |
 
 Year by year for the risk-weighted plan:
 
 | year | weighted ratio | unweighted ratio |
 | ---: | ---: | ---: |
-| 1 | 1.00000 | 1.00865 |
-| 4 | 1.00000 | 1.01506 |
-| 7 | 0.99992 | 1.01494 |
-| 10 | 1.00001 | 1.01395 |
+| 1 | 0.99999 | 1.00927 |
+| 4 | 1.00000 | 1.01617 |
+| 7 | 0.99992 | 1.01615 |
+| 10 | 1.00001 | 1.01471 |
 
-The risk-weighted plan harvests 10,000,589 m3 (zero penalty), reaches HFI 20,793,826,506, and
-schedules 9,626 treatments: 8,387 clearcuts, 1,237 fuel breaks, 2 thinnings. It has **not
-converged** — spend was still falling about 1.3% per chunk at the 24-chunk mark — so $48.4M is a
-ceiling.
+The risk-weighted plan harvests 10,000,194 m3 (zero penalty), reaches HFI 20,817,809,707, and
+schedules 8,985 treatments: 8,059 clearcuts, 925 fuel breaks, 1 thinning. It has **not converged**
+after three stages — spend was still falling about 1% per chunk at the 36-chunk mark, window range
+3.6e-2 against a 1e-2 tolerance — so $42.6M is a ceiling, and the unweighted plan's $124,969,268
+is a converged number.
 
 ## Why the weighted constraint is cheaper
 
 The weighting concentrates the constraint on stands where fire is likely, so the optimiser can
 leave low-burn-probability area alone; the unweighted aggregate bound treats every hectare
-equally and demands treatment everywhere. The risk-weighted plan uses 1,237 fuel breaks against
-the unweighted plan's 2,827.
+equally and demands treatment everywhere. The risk-weighted plan uses 925 fuel breaks against the
+unweighted plan's 2,827.
 
 This is the opposite of what I expected when S1 was proposed: I assumed a spread-derived weight
 would make the constraint harder. It makes it cheaper, and it moves compliance away from the
@@ -90,10 +91,10 @@ landscape-average hazard.
 | plan | spend inside the interface | interface vs its own baseline, weighted | unweighted |
 | --- | ---: | ---: | ---: |
 | unweighted (headline) | $26,684,508 | 10 of 10 years above, worst 1.001184 | 10 of 10 above, worst 1.000892 |
-| risk-weighted | **$4,443,655** | 10 of 10 years above, worst **1.009965** | 10 of 10 above, worst **1.022151** |
+| risk-weighted | **$3,962,186** | 10 of 10 years above, worst **1.009344** | 10 of 10 above, worst **1.023851** |
 
-The risk-weighted plan spends six times less inside the interface and leaves it 1.0–2.2% above its
-own baseline, against 0.09% for the unweighted plan. **Optimising a burn-probability-weighted
+The risk-weighted plan spends almost seven times less inside the interface and leaves it 0.9–2.4%
+above its own baseline, against 0.09% for the unweighted plan. **Optimising a burn-probability-weighted
 hazard does not protect values at risk; it protects the places fire is likely to start.** That is
 a substantive result for the thesis and it is measured on both metrics.
 
@@ -103,8 +104,8 @@ a substantive result for the thesis and it is measured on both metrics.
   finding that the objective is indifferent to values at risk, and the fact that holding a hazard
   bound under an AAC harvest obligation is expensive.
 - **Does not survive unchanged:** the headline price. $124,969,268 is the price of an *unweighted*
-  bound; the same rule on a spread-weighted account costs at most $48.4M and leaves the
-  landscape-average hazard 0.9–1.5% above baseline.
+  bound; the same rule on a spread-weighted account costs at most $42.6M and leaves the
+  landscape-average hazard 0.9–1.7% above baseline.
 - **New:** the metric choice is itself a policy choice, with a price and a distributional
   consequence, and the two metrics cannot be traded off against each other.
 
@@ -115,9 +116,9 @@ a substantive result for the thesis and it is measured on both metrics.
   schedule, which is the expensive version of this idea.
 - Within a class the weight is the group mean, so the account is a five-level approximation of a
   per-block weight.
-- The risk-weighted plan is a ceiling (24 chunks, still descending), and its own report shows one
-  year 0.18 units over its bound — the small bound-for-spend trade the earlier cost passes also
+- The risk-weighted plan is a ceiling (36 chunks, still descending), and its own report shows one
+  year 0.12 units over its bound — the small bound-for-spend trade the earlier cost passes also
   showed.
 - The unweighted plan's small weighted excess (0.05–0.14%) and the weighted plan's large
-  unweighted excess (0.9–1.5%) are not symmetric in kind: the first is a rounding-scale
+  unweighted excess (0.9–1.7%) are not symmetric in kind: the first is a rounding-scale
   difference on a constraint it was not optimised for, the second is a structural trade.
