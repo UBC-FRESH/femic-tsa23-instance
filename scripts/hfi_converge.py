@@ -95,6 +95,7 @@ def _chunk(
     years: int,
     threads: int,
     spatial: dict[str, object] | None = None,
+    hazard_account: str = "feature.FuelHazard",
 ) -> dict[str, object]:
     """Run one optimizer chunk and return its measured accounts."""
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -140,7 +141,7 @@ def _chunk(
         penalty = _violation_penalty(records)
     return {
         "hfi": value(TRACKED),
-        "hazard": value("feature.FuelHazard"),
+        "hazard": value(hazard_account),
         "fuel_break_cost": value("product.FuelBreakCost"),
         "fuel_treatment_cost": value("product.FuelTreatmentCost"),
         "surface_fuel_cost": value("product.SurfaceFuelCost"),
@@ -174,6 +175,12 @@ def main() -> None:
             "and converges only when it is zero across the whole window, because a plateau "
             "above zero is a violated constraint, not a solution."
         ),
+    )
+    parser.add_argument(
+        "--hazard-account",
+        default="feature.FuelHazard",
+        help="Hazard account to read from each chunk's report; use "
+        "feature.FuelHazard.RiskWeighted for the burn-probability-weighted objective.",
     )
     parser.add_argument("--window", type=int, default=10)
     parser.add_argument("--tolerance", type=float, default=1e-4)
@@ -233,6 +240,7 @@ def main() -> None:
             args.years,
             args.threads,
             spatial,
+            args.hazard_account,
         )
         record["chunk"] = index
         current = Path(str(record["schedule"]))
